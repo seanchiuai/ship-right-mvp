@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added - December 6, 2024 - Comprehensive agent logging for stream debugging ✅
+- Added fetch-based instrumentation to track workflow stream lifecycle events (start, close, stdout, errors, abort) with counters for receivedChunks and sentNodes.
+- Instrumentation sends structured logs to local debug server (127.0.0.1:7242) with sessionId, runId, hypothesisId for tracing SSE and Python subprocess behavior.
+
 ### Added - December 6, 2024 - LangGraph node debug logs ✅
 - Added NDJSON debug instrumentation to `identity`, `architecture`, `tech_stack`, and `generate_prd` nodes to trace stdout emissions and JSON payload sizes during SSE streaming.
 
