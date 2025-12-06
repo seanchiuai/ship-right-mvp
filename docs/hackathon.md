@@ -9,6 +9,7 @@
 ## 📊 CURRENT STATUS - December 6, 2024
 
 **Latest updates (Dec 6, 2024):**
+- `npm run dev` now runs Next.js + LangGraph; `dev:all` adds Convex only.
 - Added NDJSON debug instrumentation on landing CTA render/click (session `debug-session`, runId `pre-fix`) to trace navigation to `/prd/new`.
 - Added SSE client instrumentation in `hooks/usePRDWorkflow.ts` (runId `client-pre-fix`) to capture EventSource start/open/message/node_complete/parse errors/onerror.
 - Added server-side stdout/node counters in `app/api/prd/stream/route.ts` (runId `initial`) to correlate delivered node_complete events.
