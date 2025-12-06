@@ -52,12 +52,51 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
         cwd: process.cwd(),
         env: { ...process.env },
       });
+      let closed = false;
+      let receivedChunks = 0;
+      let sentNodes = 0;
+
+      // #region agent log
+      fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: "debug-session",
+          runId: "initial",
+          hypothesisId: "H1",
+          location: "app/api/prd/stream/route.ts:start",
+          message: "start workflow stream",
+          data: { pythonPath, input },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+      // #endregion agent log
 
       const send = (payload: unknown) => {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
       };
 
       const close = () => {
+        // #region agent log
+        fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "initial",
+            hypothesisId: "H2",
+            location: "app/api/prd/stream/route.ts:close",
+            message: "attempt close",
+            data: { alreadyClosed: closed },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => {});
+        // #endregion agent log
+
+        if (closed) {
+          return;
+        }
+        closed = true;
         controller.close();
       };
 
@@ -70,12 +109,63 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
           .toString()
           .split("\n")
           .filter((line: string) => line.trim());
+        receivedChunks += lines.length;
+
+        // #region agent log
+        fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "initial",
+            hypothesisId: "H1",
+            location: "app/api/prd/stream/route.ts:stdout",
+            message: "python stdout chunk",
+            data: { raw: data.toString(), lineCount: lines.length, receivedChunks },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => {});
+        // #endregion agent log
 
         for (const line of lines) {
           try {
             const chunk = JSON.parse(line);
             send(chunk);
-          } catch {
+            if (chunk.type === "node_complete") {
+              sentNodes += 1;
+              // #region agent log
+              fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  sessionId: "debug-session",
+                  runId: "initial",
+                  hypothesisId: "H1",
+                  location: "app/api/prd/stream/route.ts:stdout-node",
+                  message: "node_complete forwarded",
+                  data: { node: chunk.node, currentStep: chunk.currentStep, sentNodes },
+                  timestamp: Date.now(),
+                }),
+              }).catch(() => {});
+              // #endregion agent log
+            }
+          } catch (err) {
+            // #region agent log
+            fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                sessionId: "debug-session",
+                runId: "initial",
+                hypothesisId: "H1",
+                location: "app/api/prd/stream/route.ts:stdout-parse",
+                message: "failed to parse stdout line",
+                data: { line, error: err instanceof Error ? err.message : String(err) },
+                timestamp: Date.now(),
+              }),
+            }).catch(() => {});
+            // #endregion agent log
+
             // Ignore non-JSON log lines
             console.warn("Skipping non-JSON line:", line);
           }
@@ -98,6 +188,23 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
             message: `Workflow failed with exit code ${code}`,
           });
         }
+
+        // #region agent log
+        fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "initial",
+            hypothesisId: "H2",
+            location: "app/api/prd/stream/route.ts:shutdown",
+            message: "python close event",
+            data: { code },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => {});
+        // #endregion agent log
+
         close();
       };
 
@@ -109,6 +216,23 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
           type: "error",
           message: `Failed to start workflow: ${err.message}`,
         });
+
+        // #region agent log
+        fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "initial",
+            hypothesisId: "H2",
+            location: "app/api/prd/stream/route.ts:spawn-error",
+            message: "python spawn error",
+            data: { error: err instanceof Error ? err.message : String(err) },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => {});
+        // #endregion agent log
+
         close();
       });
 
@@ -117,6 +241,23 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
           if (!python.killed) {
             python.kill("SIGTERM");
           }
+
+          // #region agent log
+          fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sessionId: "debug-session",
+              runId: "initial",
+              hypothesisId: "H2",
+              location: "app/api/prd/stream/route.ts:abort",
+              message: "abort signal received",
+              data: {},
+              timestamp: Date.now(),
+            }),
+          }).catch(() => {});
+          // #endregion agent log
+
           close();
         };
         abortSignal.addEventListener("abort", abortHandler, { once: true });

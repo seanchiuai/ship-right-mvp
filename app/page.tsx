@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,8 +14,67 @@ import {
 export default function Home() {
   const router = useRouter();
 
+  useEffect(() => {
+    // #region agent log
+    fetch(
+      "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: "debug-session",
+          runId: "pre-fix",
+          hypothesisId: "H2",
+          location: "app/page.tsx:Home",
+          message: "home render",
+          data: { page: "home" },
+          timestamp: Date.now(),
+        }),
+      },
+    ).catch(() => {});
+    // #endregion agent log
+  }, []);
+
   const handleCreatePRD = () => {
+    // #region agent log
+    fetch(
+      "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: "debug-session",
+          runId: "pre-fix",
+          hypothesisId: "H1",
+          location: "app/page.tsx:handleCreatePRD",
+          message: "create PRD click",
+          data: { destination: "/prd/new" },
+          timestamp: Date.now(),
+        }),
+      },
+    ).catch(() => {});
+    // #endregion agent log
+
     router.push("/prd/new");
+
+    // #region agent log
+    fetch(
+      "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: "debug-session",
+          runId: "pre-fix",
+          hypothesisId: "H1",
+          location: "app/page.tsx:handleCreatePRD",
+          message: "router push called",
+          data: { destination: "/prd/new" },
+          timestamp: Date.now(),
+        }),
+      },
+    ).catch(() => {});
+    // #endregion agent log
   };
 
   return (

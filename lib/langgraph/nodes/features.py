@@ -1,9 +1,37 @@
 import os
 import json
+import time
 from typing import Any, Dict, List
 import google.generativeai as genai
 from dotenv import load_dotenv
 from lib.langgraph.state import PRDState
+
+# region agent log
+LOG_PATH = "/Users/seanchiu/Desktop/ship-right-mvp/.cursor/debug.log"
+
+
+def log_debug(run_id: str, hypothesis_id: str, location: str, message: str, data: dict):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "sessionId": "debug-session",
+                        "runId": run_id,
+                        "hypothesisId": hypothesis_id,
+                        "location": location,
+                        "message": message,
+                        "data": data,
+                        "timestamp": int(time.time() * 1000),
+                    }
+                )
+                + "\n"
+            )
+    except Exception:
+        pass
+
+
+# endregion agent log
 
 load_dotenv(".env.local")
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
@@ -16,6 +44,16 @@ async def features_node(state: PRDState) -> PRDState:
     Output: mvp_features, roadmap
     """
     print(f"[Features] Processing features for {state['app_name']}")
+
+    # region agent log
+    log_debug(
+        run_id="py-pre-fix",
+        hypothesis_id="H1",
+        location="lib/langgraph/nodes/features.py:start",
+        message="features node start",
+        data={"appName": state.get("app_name"), "hasDesired": bool(state.get("desired_features"))},
+    )
+    # endregion agent log
 
     try:
         model = genai.GenerativeModel('gemini-2.5-flash')
@@ -63,6 +101,16 @@ Return ONLY valid JSON in this exact format:
 
         print(f"[Features] Generated {len(result['mvp_features'])} MVP features")
 
+        # region agent log
+        log_debug(
+            run_id="py-pre-fix",
+            hypothesis_id="H1",
+            location="lib/langgraph/nodes/features.py:result",
+            message="features generated",
+            data={"mvpCount": len(result["mvp_features"]), "hasRoadmap": "roadmap" in result},
+        )
+        # endregion agent log
+
         return {
             **state,
             "mvp_features": result['mvp_features'],
@@ -72,6 +120,16 @@ Return ONLY valid JSON in this exact format:
 
     except Exception as e:
         print(f"[Features] Error: {str(e)}")
+
+        # region agent log
+        log_debug(
+            run_id="py-pre-fix",
+            hypothesis_id="H1",
+            location="lib/langgraph/nodes/features.py:error",
+            message="features exception",
+            data={"error": str(e)},
+        )
+        # endregion agent log
         return {
             **state,
             "error": f"Features node failed: {str(e)}",
