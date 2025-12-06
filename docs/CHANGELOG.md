@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed - December 6, 2024 - Project Rename
+- Renamed project from "Just Start" to "Ship Right" across all documentation and codebase files.
+- Updated `CLAUDE.md`, `docs/hackathon.md`, `docs/PRD.md`, `app/page.tsx`, and `app/layout.tsx`.
+
 ### Added - December 6, 2024 (Latest) - Complete LangGraph Backend Implementation
 
 #### LangGraph Workflow (COMPLETED)
