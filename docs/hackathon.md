@@ -49,6 +49,13 @@
 5. ✅ Test scripts created and verified (`test_workflow.py`, `list_models.py`)
 6. ✅ **VERIFIED: Full H1+H2 workflow tested Dec 6, 2024** - All nodes execute successfully
 
+### ✅ COMPLETED (Frontend + API Integration)
+
+- Next.js SSE API route `app/api/prd/stream/route.ts` (GET/POST) spawns the Python runner and streams JSON chunks as SSE with abort-safe cleanup
+- `usePRDWorkflow` now uses EventSource, normalizes node output to UI state, and optionally persists to Convex
+- New wizard at `/prd/new` built with StepIndicator, AgentThinking, and StepForm; includes PRD download/copy actions
+- Landing CTA routes directly to `/prd/new` for a fast demo path
+
 ### ✅ TEST RESULTS - December 6, 2024
 
 **Automated Test Suite Execution** (see `docs/tests/` for details)
@@ -95,15 +102,14 @@
 
 **Test Location:** See `docs/tests/` for full test documentation and commands
 
-### 🔨 READY TO START (Next: Hour 3 - Frontend + API Integration)
+### 🔨 READY TO START (Next: Hour 4 - Polish + E2E)
 
-**H1+H2 Complete ✅ - Backend fully functional**
+**Hours 1-3 Complete ✅ - Frontend + streaming functional**
 
 **Need to implement next (Priority Order):**
-1. ⏳ FastAPI server or Next.js API route for streaming
-2. ⏳ Frontend wizard components (`app/prd/new/page.tsx`)
-3. ⏳ Streaming integration with EventSource
-4. ⏳ PRD display and download functionality
+1. ⏳ End-to-end manual run + bug fixes
+2. ⏳ Error polish and loading states
+3. ⏳ Optional build phase wiring (stretch)
 
 ### 🚧 BLOCKERS
 
@@ -241,76 +247,34 @@ pip install langgraph google-generativeai anthropic langgraph-cli httpx python-d
 
 ---
 
-### Hour 3: Frontend + API Integration (2:00 - 3:00) - NOT STARTED
+### Hour 3: Frontend + API Integration (2:00 - 3:00) - ✅ COMPLETED
 
-#### ⏳ H3.1 - FastAPI Backend (20 min) - TO DO
-**File: `lib/langgraph/server.py`**
-```python
-from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
-import uvicorn
+#### ✅ H3.1 - Next.js Streaming API
+- Implemented `/api/prd/stream` SSE route (GET/POST) spawning `lib.langgraph.runner` with abort-safe cleanup and JSON chunk streaming
 
-app = FastAPI()
+#### ✅ H3.2 - Landing Page
+- CTA now routes directly to `/prd/new`; hero copy highlights streaming 5-step flow
 
-@app.post("/api/prd/workflow")
-async def run_workflow(input: dict):
-    # Stream LangGraph execution
-    async def stream():
-        async for chunk in graph.astream(input):
-            yield f"data: {json.dumps(chunk)}\n\n"
-    return StreamingResponse(stream(), media_type="text/event-stream")
-```
-
-Run on port 8000, Next.js proxies to it.
-
-#### ⏳ H3.2 - Landing Page (10 min) - TO DO
-**File: `app/page.tsx`**
-- Hero section: "Ship Right - AI-Powered PRD Generator"
-- Big "Create PRD" button
-- Routes to /prd/new
-
-**Note:** Basic landing page already exists, needs enhancement
-
-#### ⏳ H3.3 - PRD Wizard Component (30 min) - TO DO
-**File: `app/prd/new/page.tsx`**
-- Single page with 5 progressive steps
-- Each step shows form + current agent thinking
-- Step indicators (✓ complete, ⟳ processing, ○ pending)
-
-**Components needed:**
-- `StepIndicator.tsx` - Shows 1-5 progress
-- `StepForm.tsx` - Generic form wrapper
-- `AgentThinking.tsx` - Shows streaming LLM output
-
-**Deliverable:** Can navigate through all 5 steps manually
+#### ✅ H3.3 - PRD Wizard
+- New `/prd/new` single-page wizard with StepIndicator, AgentThinking, and StepForm
+- EventSource-driven `usePRDWorkflow` hook; shows live outputs per step
+- Final PRD panel with download and copy actions
 
 ---
 
 ### Hour 4: Polish + End-to-End (3:00 - 4:00) - NOT STARTED
 
-#### ⏳ H4.1 - Wire Up Streaming (20 min) - TO DO
-**File: `hooks/usePRDWorkflow.ts`**
-- EventSource to Python backend
-- Update React state on each stream chunk
-- Handle loading/error states
+#### ⏳ H4.1 - End-to-End QA (20 min)
+- Start services, run full flow with real idea, log/fix issues
 
-#### ⏳ H4.2 - PRD Output Page (15 min) - TO DO
-**File: `app/prd/new/page.tsx` (step 5 section)**
-- Render final PRD as markdown
-- "Download as Markdown" button
-- "Copy to Clipboard" button
+#### ⏳ H4.2 - UX Polish (15 min)
+- Improve loading/error states and resilience for streaming failures
 
-#### ⏳ H4.3 - End-to-End Testing (15 min) - TO DO
-- Start Python backend: `uvicorn lib.langgraph.server:app --port 8000`
-- Start Next.js: `npm run dev`
-- Run through full flow with real app idea
-- Fix any integration issues
+#### ⏳ H4.3 - PRD Output Polish (10 min)
+- Verify markdown render, download, and copy flows across browsers
 
-#### ⏳ H4.4 - Demo Polish (10 min) - TO DO
-- Add loading spinners
-- Error boundaries
-- Ensure graceful handling of API failures
-- Test with 2-3 different app ideas
+#### ⏳ H4.4 - Optional Build Phase (15 min)
+- Wire optional build step if time allows
 
 **Deliverable:** Complete working demo
 

@@ -1,33 +1,20 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
-import { api } from "@/convex/_generated/api";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export default function Home() {
   const router = useRouter();
-  const createProject = useMutation(api.projects.createProject);
-  const [isCreating, setIsCreating] = useState(false);
 
-  const handleCreatePRD = async () => {
-    setIsCreating(true);
-    try {
-      // Create new project with placeholder data
-      const projectId = await createProject({
-        appName: "New Project",
-        description: "Describe your app idea...",
-        targetUsers: "Who will use this app?",
-      });
-
-      // Navigate to wizard
-      router.push(`/prd/${projectId}`);
-    } catch (error) {
-      console.error("Failed to create project:", error);
-      setIsCreating(false);
-    }
+  const handleCreatePRD = () => {
+    router.push("/prd/new");
   };
 
   return (
@@ -38,10 +25,10 @@ export default function Home() {
             Ship Right
           </h1>
           <p className="text-xl text-muted-foreground">
-            AI-Powered PRD Generator with LangGraph
+            AI-powered PRD generator with LangGraph streaming
           </p>
           <p className="text-sm text-muted-foreground mt-2">
-            Transform your app ideas into production-ready PRDs in minutes
+            Watch each step stream live—identity, features, architecture, tech stack, and PRD.
           </p>
         </div>
 
@@ -49,7 +36,7 @@ export default function Home() {
           <CardHeader>
             <CardTitle>Ready to build something amazing?</CardTitle>
             <CardDescription>
-              Our AI-powered workflow will guide you through 5 steps to create a comprehensive PRD
+              Our 5-step AI workflow transforms your idea into a production-ready PRD.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -76,13 +63,8 @@ export default function Home() {
               </div>
             </div>
 
-            <Button
-              size="lg"
-              className="w-full"
-              onClick={handleCreatePRD}
-              disabled={isCreating}
-            >
-              {isCreating ? "Creating..." : "Create PRD →"}
+            <Button size="lg" className="w-full" onClick={handleCreatePRD}>
+              Create PRD →
             </Button>
           </CardContent>
         </Card>

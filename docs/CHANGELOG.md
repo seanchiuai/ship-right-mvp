@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Updated - December 6, 2024 - Hour 3 frontend streaming refresh ✅
+- Added GET-friendly SSE route at `app/api/prd/stream/route.ts` (EventSource-compatible) with shared helper for POST, abort-safe Python spawn, and structured error streaming.
+- Reworked `usePRDWorkflow` to consume EventSource, normalize snake_case outputs to UI state, and optionally persist to Convex.
+- Shipped new `/prd/new` wizard page using `StepIndicator`, `AgentThinking`, and new `StepForm` with download/copy actions for the final PRD.
+- Landing CTA now routes straight to `/prd/new` for a no-setup demo path.
+
 ### Added - December 6, 2024 (Latest) - Agent Setup & Tech Stack Alignment ✅
 
 **Agent Configuration**
