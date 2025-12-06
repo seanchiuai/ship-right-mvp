@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useMutation } from "convex/react";
@@ -36,8 +36,113 @@ export default function NewPRDPage() {
   });
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
+  useEffect(() => {
+    const heroCopy = document.querySelector("[data-hero-copy]") as HTMLElement | null;
+    const badge = document.querySelector("[data-hero-badge]") as HTMLElement | null;
+    const stepContainer = document.querySelector("[data-step-indicator]") as HTMLElement | null;
+    const stepLabels = Array.from(
+      document.querySelectorAll("[data-step-label]") as NodeListOf<HTMLElement>
+    ).map((el) => ({
+      label: el.dataset.stepLabel,
+      textLen: el.textContent?.trim().length ?? 0,
+      clientWidth: el.clientWidth,
+      scrollWidth: el.scrollWidth,
+    }));
+
+    // #region agent log
+    fetch(
+      "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: "debug-session",
+          runId: "ui-pre-fix",
+          hypothesisId: "H2",
+          location: "app/prd/new/page.tsx:layout-snapshot",
+          message: "layout snapshot",
+          data: {
+            state: {
+              currentStep: state.currentStep,
+              isProcessing: state.isProcessing,
+              hasError: Boolean(state.error),
+            },
+            heroCopy:
+              heroCopy && {
+                len: heroCopy.textContent?.length ?? 0,
+                clientWidth: heroCopy.clientWidth,
+                scrollWidth: heroCopy.scrollWidth,
+              },
+            badgeLen: badge?.textContent?.length ?? 0,
+            stepContainer:
+              stepContainer && {
+                clientWidth: stepContainer.clientWidth,
+                scrollWidth: stepContainer.scrollWidth,
+              },
+            stepLabels,
+          },
+          timestamp: Date.now(),
+        }),
+      },
+    ).catch(() => {});
+    // #endregion agent log
+
+    const handleWindowError = (event: ErrorEvent) => {
+      // #region agent log
+      fetch(
+        "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "ui-pre-fix",
+            hypothesisId: "H1",
+            location: "app/prd/new/page.tsx:window-error",
+            message: "client error surfaced",
+            data: {
+              message: event.message,
+              source: event.filename,
+              line: event.lineno,
+              col: event.colno,
+            },
+            timestamp: Date.now(),
+          }),
+        },
+      ).catch(() => {});
+      // #endregion agent log
+    };
+
+    window.addEventListener("error", handleWindowError);
+    return () => window.removeEventListener("error", handleWindowError);
+  }, [state.currentStep, state.isProcessing, state.error]);
+
   const runWorkflow = async () => {
     let effectiveProjectId = projectId;
+
+    // #region agent log
+    fetch(
+      "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: "debug-session",
+          runId: "ui-pre-fix",
+          hypothesisId: "H3",
+          location: "app/prd/new/page.tsx:runWorkflow",
+          message: "runWorkflow invoked",
+          data: {
+            appNameLen: formData.appName.length,
+            descriptionLen: formData.description.length,
+            targetUsersLen: formData.targetUsers.length,
+            hasProjectId: Boolean(projectId),
+          },
+          timestamp: Date.now(),
+        }),
+      },
+    ).catch(() => {});
+    // #endregion agent log
 
     if (!effectiveProjectId) {
       effectiveProjectId = await createProject({
@@ -117,11 +222,13 @@ export default function NewPRDPage() {
   return (
     <main className="container max-w-6xl mx-auto py-12 px-4 space-y-8">
       <div className="space-y-3 text-center">
-        <Badge variant="outline" className="mx-auto w-fit">
+        <Badge variant="outline" className="mx-auto w-fit" data-hero-badge>
           5-step LangGraph workflow
         </Badge>
-        <h1 className="text-4xl font-bold tracking-tight">Generate your PRD in minutes</h1>
-        <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+        <h1 className="text-4xl font-bold tracking-tight" data-hero-heading>
+          Generate your PRD in minutes
+        </h1>
+        <p className="text-lg text-muted-foreground max-w-3xl mx-auto" data-hero-copy>
           Provide your app idea once. Watch each step stream in real-time—identity, features, architecture,
           tech stack, and final PRD.
         </p>

@@ -23,7 +23,7 @@ export function StepIndicator({ currentStep, isProcessing }: StepIndicatorProps)
         const isPending = currentStep < step.num;
 
         return (
-          <div key={step.num} className="flex items-center flex-1">
+          <div key={step.num} className="flex items-center flex-1" data-step-indicator>
             <div className="flex flex-col items-center">
               {/* Circle indicator */}
               <div
@@ -43,6 +43,7 @@ export function StepIndicator({ currentStep, isProcessing }: StepIndicatorProps)
 
               {/* Label */}
               <span
+                data-step-label={step.label}
                 className={cn(
                   "text-sm mt-2 font-medium",
                   isCompleted && "text-green-600",

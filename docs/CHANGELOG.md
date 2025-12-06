@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Gemini and Anthropic agent guides with refreshed agent inventory.
 - Test documentation for Hours 1-2 with recorded results.
 - PRD markdown rendering with GFM, safer download filenames, clipboard confirmation, and workflow error boundary/reset controls.
+- UI layout + error instrumentation on `/prd/new` (runId `ui-pre-fix`) to capture hero/step truncation context.
 
 ### Updated
 - Dev scripts now run Next.js with LangGraph; `dev:all` layers Convex.

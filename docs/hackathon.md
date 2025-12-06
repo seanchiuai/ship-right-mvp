@@ -14,6 +14,7 @@
 - `langgraph:dev` now sources `.venv` so the CLI is available during dev.
 - Added NDJSON debug instrumentation on landing CTA render/click (session `debug-session`, runId `pre-fix`) to trace navigation to `/prd/new`.
 - Added SSE client instrumentation in `hooks/usePRDWorkflow.ts` (runId `client-pre-fix`) to capture EventSource start/open/message/node_complete/parse errors/onerror.
+- Added UI layout/error instrumentation on `/prd/new` (runId `ui-pre-fix`) to debug hero + StepIndicator truncation.
 - Added server-side stdout/node counters in `app/api/prd/stream/route.ts` (runId `initial`) to correlate delivered node_complete events.
 - Next.js dev server must be launched with full permissions (`required_permissions: ['all']`) to avoid macOS EPERM on `.env.local`.
 - /prd/new now auto-creates a Convex project before streaming and passes the projectId into `usePRDWorkflow`, so generated PRDs persist to `prds` and `projects.finalPRD` instead of being dropped.
