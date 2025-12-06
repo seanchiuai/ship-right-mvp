@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently \"next dev\" \"npm run langgraph:dev\"",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "convex:dev": "convex dev",
     "langgraph:dev": "bash -lc \"source .venv/bin/activate && langgraph dev\"",
-    "dev:all": "concurrently \"npm run dev\" \"npm run convex:dev\""
+    "dev:all": "concurrently \"next dev\" \"npm run convex:dev\" \"npm run langgraph:dev\""
   },
   "dependencies": {
     "@radix-ui/react-progress": "^1.1.8",
