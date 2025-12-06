@@ -96,16 +96,31 @@ LangGraph graphs run *inside* Temporal activities.
 
 ## 4. Discovery Phase (MVP)
 
-**No conversation. Just two input fields.**
+**CLI-first approach. No web UI.**
 
 **Temporal Activity:** `discovery_activity`
 
-Collects:
-- **App name** (text input)
-- **App description** (text area)
+### 4.1 CLI Interface
 
-**Output:**
+```bash
+# Basic usage
+python -m shipright --name "TodoApp" --description "A simple todo list with categories"
+
+# With description file
+python -m shipright --name "TodoApp" --description-file ./spec.md
+
+# Interactive mode (prompts for input)
+python -m shipright --interactive
+```
+
+### 4.2 Input Collection
+- **App name** — CLI argument or interactive prompt
+- **App description** — CLI argument, file, or interactive prompt
+
+### 4.3 Output
 - Structured spec (JSON/Markdown) passed to Research phase
+- Progress logs to stdout
+- Final deployed URL printed on completion
 
 No user feedback loop. Input → next phase immediately.
 
@@ -299,22 +314,22 @@ Temporal tracks which modules succeeded, retries target only failed work.
 
 ShipRight MVP is an autonomous software factory that:
 
-- **Takes** name + description as only user input
+- **Takes** name + description via CLI as only user input
 - **Researches** optimal technology stacks automatically
 - **Plans** modular, test-first implementations automatically
 - **Builds** safely in parallel sandboxes
 - **Deploys** production-ready applications
 - **Recovers** from failures automatically via Temporal durability
 
-User touches the system twice: initial input, final deployed output.
+User runs one command, gets a deployed app URL.
 
 ---
 
 ## MVP Scope: What's Excluded
 
 Removed for hackathon MVP:
-- Discovery conversation (replaced with simple form)
-- User confirmation at each phase
+- Web UI (CLI-first approach)
+- Discovery conversation (replaced with CLI args)
 - Taste/preferences system
 - Human review signals mid-workflow
 - Vision/Tactile verification agents
