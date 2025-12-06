@@ -1,4 +1,4 @@
-# Just Start: 4-Hour Hackathon Implementation Plan
+# Ship Right: 4-Hour Hackathon Implementation Plan
 
 **Target:** Working demo of AI-powered PRD generator with 5-step workflow + optional build phase
 
@@ -195,7 +195,7 @@ Run on port 8000, Next.js proxies to it.
 
 #### ⏳ H3.2 - Landing Page (10 min) - TO DO
 **File: `app/page.tsx`**
-- Hero section: "Just Start - AI-Powered PRD Generator"
+- Hero section: "Ship Right - AI-Powered PRD Generator"
 - Big "Create PRD" button
 - Routes to /prd/new
 
@@ -249,7 +249,7 @@ Run on port 8000, Next.js proxies to it.
 ## 📁 Minimal File Structure
 
 ```
-just-start/
+ship-right/
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx                    # Landing
@@ -312,7 +312,7 @@ just-start/
 
 ## 🎬 Demo Script (2 min)
 
-1. **"Here's Just Start - helps founders create PRDs instantly"** (5s)
+1. **"Here's Ship Right - helps founders create PRDs instantly"** (5s)
 2. **Enter app idea:** "TaskFlow - a Kanban board for freelancers" (10s)
 3. **Watch Step 1:** Identity analysis streams in real-time (20s)
 4. **Watch Steps 2-4:** Fast-forward through features, architecture, tech stack (30s)

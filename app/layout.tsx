@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Just Start - AI-Powered PRD Generator",
+  title: "Ship Right - AI-Powered PRD Generator",
   description: "Transform your app ideas into production-ready PRDs",
 };
 

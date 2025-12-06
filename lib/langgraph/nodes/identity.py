@@ -19,7 +19,7 @@ async def identity_node(state: PRDState) -> PRDState:
 
     try:
         # Initialize Gemini model
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        model = genai.GenerativeModel('gemini-1.5-flash-latest')
 
         # Construct prompt
         prompt = f"""You are a product strategist. Given the following app details, generate a clear and compelling value proposition (2-3 sentences).

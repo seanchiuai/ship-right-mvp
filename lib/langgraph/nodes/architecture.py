@@ -18,7 +18,7 @@ async def architecture_node(state: PRDState) -> PRDState:
     print(f"[Architecture] Designing architecture for {state['app_name']}")
 
     try:
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        model = genai.GenerativeModel('gemini-1.5-flash-latest')
 
         # Summarize MVP features
         features_summary = []

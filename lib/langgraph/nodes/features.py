@@ -18,7 +18,7 @@ async def features_node(state: PRDState) -> PRDState:
     print(f"[Features] Processing features for {state['app_name']}")
 
     try:
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        model = genai.GenerativeModel('gemini-1.5-flash-latest')
 
         # Build context
         desired_features_text = ""

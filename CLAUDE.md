@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project: Just Start
+## Project: Ship Right
 
 AI-powered PRD generator using LangGraph workflow. Next.js frontend + Python LangGraph backend + Convex real-time DB.
 

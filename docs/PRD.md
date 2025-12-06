@@ -1,4 +1,4 @@
-# Just Start: AI-Powered PRD Generator with LangGraph
+# Ship Right: AI-Powered PRD Generator with LangGraph
 
 **For hackathon MVP** - helps non-technical founders create comprehensive Product Requirements Documents through guided AI workflow.
 
@@ -6,7 +6,7 @@
 
 ## 1. Core Concept
 
-Just Start transforms app ideas into production-ready PRDs through:
+Ship Right transforms app ideas into production-ready PRDs through:
 - Interactive multi-step workflow
 - Real-time agent visualization
 - LangGraph-powered reasoning
@@ -531,7 +531,7 @@ export const updateWorkflowState = mutation({
 ## 10. File Structure
 
 ```
-just-start/
+ship-right/
 ├── app/
 │   ├── page.tsx                  # Landing page
 │   ├── dashboard/
