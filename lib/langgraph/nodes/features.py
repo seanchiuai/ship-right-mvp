@@ -2,7 +2,7 @@ import os
 import json
 import time
 from typing import Any, Dict, List
-import google.generativeai as genai
+from langchain_google_genai import ChatGoogleGenerativeAI
 from dotenv import load_dotenv
 from lib.langgraph.state import PRDState
 
@@ -34,7 +34,6 @@ def log_debug(run_id: str, hypothesis_id: str, location: str, message: str, data
 # endregion agent log
 
 load_dotenv(".env.local")
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 async def features_node(state: PRDState) -> PRDState:
     """
@@ -56,7 +55,10 @@ async def features_node(state: PRDState) -> PRDState:
     # endregion agent log
 
     try:
-        model = genai.GenerativeModel('gemini-2.5-flash')
+        model = ChatGoogleGenerativeAI(
+            model="gemini-2.5-flash",
+            google_api_key=os.getenv("GOOGLE_API_KEY")
+        )
 
         # Build context
         desired_features_text = ""
@@ -88,8 +90,8 @@ Return ONLY valid JSON in this exact format:
   }}
 }}"""
 
-        response = model.generate_content(prompt)
-        result_text = response.text.strip()
+        response = model.invoke(prompt)
+        result_text = response.content.strip()
 
         # Parse JSON (handle markdown code blocks)
         if "```json" in result_text:

@@ -2,7 +2,7 @@ import os
 import json
 import time
 from typing import Any, Dict
-import google.generativeai as genai
+from langchain_google_genai import ChatGoogleGenerativeAI
 from dotenv import load_dotenv
 from lib.langgraph.state import PRDState
 
@@ -35,7 +35,6 @@ def log_debug(run_id: str, hypothesis_id: str, location: str, message: str, data
 # endregion agent log
 
 load_dotenv(".env.local")
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 async def generate_prd_node(state: PRDState) -> PRDState:
     """
@@ -62,7 +61,10 @@ async def generate_prd_node(state: PRDState) -> PRDState:
     # endregion agent log
 
     try:
-        model = genai.GenerativeModel('gemini-2.5-pro')  # Use Pro for final document
+        model = ChatGoogleGenerativeAI(
+            model="gemini-2.5-pro",
+            google_api_key=os.getenv("GOOGLE_API_KEY")
+        )
 
         # Serialize all data for the prompt
         mvp_features_text = "\n".join([
@@ -133,8 +135,8 @@ Make it comprehensive, professional, and ready for engineering handoff.
 
 Return ONLY the markdown PRD document:"""
 
-        response = model.generate_content(prompt)
-        final_prd = response.text.strip()
+        response = model.invoke(prompt)
+        final_prd = response.content.strip()
 
         # Remove any markdown code block wrapping
         if final_prd.startswith("```markdown"):

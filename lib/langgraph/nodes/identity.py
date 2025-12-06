@@ -2,7 +2,7 @@ import os
 import json
 import time
 from typing import Any, Dict
-import google.generativeai as genai
+from langchain_google_genai import ChatGoogleGenerativeAI
 from dotenv import load_dotenv
 from lib.langgraph.state import PRDState
 
@@ -36,7 +36,6 @@ def log_debug(run_id: str, hypothesis_id: str, location: str, message: str, data
 
 # Load environment variables
 load_dotenv(".env.local")
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 async def identity_node(state: PRDState) -> PRDState:
     """
@@ -59,7 +58,10 @@ async def identity_node(state: PRDState) -> PRDState:
 
     try:
         # Initialize Gemini model
-        model = genai.GenerativeModel('gemini-2.5-flash')
+        model = ChatGoogleGenerativeAI(
+            model="gemini-2.5-flash",
+            google_api_key=os.getenv("GOOGLE_API_KEY")
+        )
 
         # Construct prompt
         prompt = f"""You are a product strategist. Given the following app details, generate a clear and compelling value proposition (2-3 sentences).
@@ -76,8 +78,8 @@ Generate a value proposition that clearly articulates:
 Value Proposition:"""
 
         # Call Gemini
-        response = model.generate_content(prompt)
-        value_prop = response.text.strip()
+        response = model.invoke(prompt)
+        value_prop = response.content.strip()
 
         print(f"[Identity] Generated value prop: {value_prop[:100]}...")
 
