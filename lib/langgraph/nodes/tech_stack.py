@@ -18,7 +18,7 @@ async def tech_stack_node(state: PRDState) -> PRDState:
     print(f"[Tech Stack] Selecting technologies for {state['app_name']}")
 
     try:
-        model = genai.GenerativeModel('gemini-1.5-flash-latest')
+        model = genai.GenerativeModel('gemini-2.5-flash')
 
         # Context from previous steps
         feature_count = len(state.get('mvp_features', []))

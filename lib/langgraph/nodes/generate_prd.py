@@ -18,7 +18,7 @@ async def generate_prd_node(state: PRDState) -> PRDState:
     print(f"[Generate PRD] Compiling final PRD for {state['app_name']}")
 
     try:
-        model = genai.GenerativeModel('gemini-1.5-pro')  # Use Pro for final document
+        model = genai.GenerativeModel('gemini-2.5-pro')  # Use Pro for final document
 
         # Serialize all data for the prompt
         mvp_features_text = "\n".join([
