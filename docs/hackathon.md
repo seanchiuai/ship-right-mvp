@@ -18,6 +18,7 @@
 - /prd/new now auto-creates a Convex project before streaming and passes the projectId into `usePRDWorkflow`, so generated PRDs persist to `prds` and `projects.finalPRD` instead of being dropped.
 - Fixed PRD persistence gap: final PRD chunks now trigger Convex `savePRD` and patch `projects.finalPRD`, so generated docs are stored instead of being dropped.
 - Aligned `docs/PRD.md` with the current implementation: single-page `/prd/new` wizard, `/api/prd/stream` SSE bridge, 5-node LangGraph path with optional build.
+- Simplified `docs/CHANGELOG.md` to concise highlights.
 
 ### ✅ COMPLETED (Initialization Phase)
 
