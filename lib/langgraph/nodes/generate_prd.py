@@ -1,9 +1,38 @@
 import os
 import json
+import time
 from typing import Any, Dict
 import google.generativeai as genai
 from dotenv import load_dotenv
 from lib.langgraph.state import PRDState
+
+# region agent log
+LOG_PATH = "/Users/seanchiu/Desktop/ship-right-mvp/.cursor/debug.log"
+
+
+def log_debug(run_id: str, hypothesis_id: str, location: str, message: str, data: dict):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "sessionId": "debug-session",
+                        "runId": run_id,
+                        "hypothesisId": hypothesis_id,
+                        "location": location,
+                        "message": message,
+                        "data": data,
+                        "timestamp": int(time.time() * 1000),
+                    }
+                )
+                + "\n"
+            )
+    except Exception:
+        # Avoid impacting runtime if logging fails
+        pass
+
+
+# endregion agent log
 
 load_dotenv(".env.local")
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
@@ -16,6 +45,21 @@ async def generate_prd_node(state: PRDState) -> PRDState:
     Output: final_prd (markdown document)
     """
     print(f"[Generate PRD] Compiling final PRD for {state['app_name']}")
+
+    # region agent log
+    log_debug(
+        run_id="py-pre-fix",
+        hypothesis_id="H3",
+        location="lib/langgraph/nodes/generate_prd.py:start",
+        message="generate_prd node start",
+        data={
+            "appName": state.get("app_name"),
+            "featureCount": len(state.get("mvp_features", []) or []),
+            "dataModels": len(state.get("data_models", []) or []),
+            "apiRoutes": len(state.get("api_routes", []) or []),
+        },
+    )
+    # endregion agent log
 
     try:
         model = genai.GenerativeModel('gemini-2.5-pro')  # Use Pro for final document
@@ -99,6 +143,16 @@ Return ONLY the markdown PRD document:"""
             final_prd = final_prd.split("```")[1].split("```")[0].strip()
 
         print(f"[Generate PRD] Created PRD document ({len(final_prd)} characters)")
+
+        # region agent log
+        log_debug(
+            run_id="py-pre-fix",
+            hypothesis_id="H3",
+            location="lib/langgraph/nodes/generate_prd.py:result",
+            message="generate_prd complete",
+            data={"charCount": len(final_prd)},
+        )
+        # endregion agent log
 
         return {
             **state,

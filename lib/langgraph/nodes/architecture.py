@@ -1,9 +1,38 @@
 import os
 import json
+import time
 from typing import Any, Dict, List
 import google.generativeai as genai
 from dotenv import load_dotenv
 from lib.langgraph.state import PRDState
+
+# region agent log
+LOG_PATH = "/Users/seanchiu/Desktop/ship-right-mvp/.cursor/debug.log"
+
+
+def log_debug(run_id: str, hypothesis_id: str, location: str, message: str, data: dict):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "sessionId": "debug-session",
+                        "runId": run_id,
+                        "hypothesisId": hypothesis_id,
+                        "location": location,
+                        "message": message,
+                        "data": data,
+                        "timestamp": int(time.time() * 1000),
+                    }
+                )
+                + "\n"
+            )
+    except Exception:
+        # Avoid impacting runtime if logging fails
+        pass
+
+
+# endregion agent log
 
 load_dotenv(".env.local")
 genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
@@ -16,6 +45,19 @@ async def architecture_node(state: PRDState) -> PRDState:
     Output: architecture_diagram (Mermaid), data_models, api_routes
     """
     print(f"[Architecture] Designing architecture for {state['app_name']}")
+
+    # region agent log
+    log_debug(
+        run_id="py-pre-fix",
+        hypothesis_id="H3",
+        location="lib/langgraph/nodes/architecture.py:start",
+        message="architecture node start",
+        data={
+            "appName": state.get("app_name"),
+            "mvpCount": len(state.get("mvp_features", []) or []),
+        },
+    )
+    # endregion agent log
 
     try:
         model = genai.GenerativeModel('gemini-2.5-flash')
@@ -64,6 +106,19 @@ Focus on core entities and essential routes for MVP.
 
         print(f"[Architecture] Generated {len(result.get('data_models', []))} data models")
         print(f"[Architecture] Generated {len(result.get('api_routes', []))} API routes")
+
+        # region agent log
+        log_debug(
+            run_id="py-pre-fix",
+            hypothesis_id="H3",
+            location="lib/langgraph/nodes/architecture.py:result",
+            message="architecture generated",
+            data={
+                "dataModels": len(result.get("data_models", [])),
+                "apiRoutes": len(result.get("api_routes", [])),
+            },
+        )
+        # endregion agent log
 
         return {
             **state,

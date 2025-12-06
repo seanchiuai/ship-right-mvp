@@ -1,8 +1,38 @@
 import os
+import json
+import time
 from typing import Any, Dict
 import google.generativeai as genai
 from dotenv import load_dotenv
 from lib.langgraph.state import PRDState
+
+# region agent log
+LOG_PATH = "/Users/seanchiu/Desktop/ship-right-mvp/.cursor/debug.log"
+
+
+def log_debug(run_id: str, hypothesis_id: str, location: str, message: str, data: dict):
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write(
+                json.dumps(
+                    {
+                        "sessionId": "debug-session",
+                        "runId": run_id,
+                        "hypothesisId": hypothesis_id,
+                        "location": location,
+                        "message": message,
+                        "data": data,
+                        "timestamp": int(time.time() * 1000),
+                    }
+                )
+                + "\n"
+            )
+    except Exception:
+        # Avoid impacting runtime if logging fails
+        pass
+
+
+# endregion agent log
 
 # Load environment variables
 load_dotenv(".env.local")
@@ -16,6 +46,16 @@ async def identity_node(state: PRDState) -> PRDState:
     Output: value_prop
     """
     print(f"[Identity] Processing: {state.get('app_name', 'Unknown')}")
+
+    # region agent log
+    log_debug(
+        run_id="py-pre-fix",
+        hypothesis_id="H3",
+        location="lib/langgraph/nodes/identity.py:start",
+        message="identity node start",
+        data={"appName": state.get("app_name")},
+    )
+    # endregion agent log
 
     try:
         # Initialize Gemini model
@@ -40,6 +80,16 @@ Value Proposition:"""
         value_prop = response.text.strip()
 
         print(f"[Identity] Generated value prop: {value_prop[:100]}...")
+
+        # region agent log
+        log_debug(
+            run_id="py-pre-fix",
+            hypothesis_id="H3",
+            location="lib/langgraph/nodes/identity.py:result",
+            message="identity value_prop created",
+            data={"length": len(value_prop)},
+        )
+        # endregion agent log
 
         # Update state
         return {

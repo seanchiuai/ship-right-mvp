@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added - December 6, 2024 - LangGraph node debug logs ✅
+- Added NDJSON debug instrumentation to `identity`, `architecture`, `tech_stack`, and `generate_prd` nodes to trace stdout emissions and JSON payload sizes during SSE streaming.
+
 ### Updated - December 6, 2024 - Dev now runs LangGraph ✅
 - `npm run dev` now launches Next.js and LangGraph Studio together via `concurrently`.
 - `npm run dev:all` now reuses `dev` (Next.js + LangGraph) and only adds Convex.
