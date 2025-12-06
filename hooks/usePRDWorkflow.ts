@@ -61,6 +61,12 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
     return () => closeStream();
   }, [closeStream]);
 
+  const resetWorkflow = useCallback(() => {
+    closeStream();
+    prdSavedRef.current = false;
+    setState({ currentStep: 0, isProcessing: false, error: null });
+  }, [closeStream]);
+
   const startWorkflow = useCallback(
     (
       appName: string,
@@ -162,6 +168,9 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
 
           if (data.type === "node_complete") {
             const normalized = normalizeNodeData(data.data || {});
+            const finalPRDFromNode =
+              (data.data?.final_prd as string | undefined) ??
+              (data.data?.finalPRD as string | undefined);
             setState((prev) => {
               const nextStep =
                 data.currentStep ??
@@ -173,7 +182,7 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
                 ...prev,
                 ...normalized,
                 currentStep: nextStep,
-                isProcessing: true,
+                isProcessing: !finalPRDFromNode,
               };
             });
 
@@ -184,10 +193,6 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
               }).catch((err) =>
                 console.error("Failed to persist workflow state:", err)
               );
-
-              const finalPRDFromNode =
-                (data.data?.final_prd as string | undefined) ??
-                (data.data?.finalPRD as string | undefined);
 
               if (finalPRDFromNode && !prdSavedRef.current) {
                 prdSavedRef.current = true;
@@ -237,7 +242,10 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
             setState((prev) => ({
               ...prev,
               isProcessing: false,
-              error: data.message ?? "Workflow failed",
+              error:
+                (typeof data.message === "string" && data.message.length <= 240
+                  ? data.message
+                  : "Workflow failed. Please retry."),
             }));
             closeStream();
           }
@@ -266,7 +274,7 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
           setState((prev) => ({
             ...prev,
             isProcessing: false,
-            error: err instanceof Error ? err.message : "Failed to parse stream",
+            error: "We lost the stream. Please try again.",
           }));
           closeStream();
         }
@@ -305,5 +313,5 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
     [closeStream, projectId, savePRD, updateWorkflowState]
   );
 
-  return { state, startWorkflow };
+  return { state, startWorkflow, resetWorkflow };
 }

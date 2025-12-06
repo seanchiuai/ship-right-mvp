@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useMutation } from "convex/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,21 +19,24 @@ import { AgentThinking } from "@/app/components/workflow/AgentThinking";
 import { StepForm } from "@/app/components/workflow/StepForm";
 import { usePRDWorkflow } from "@/hooks/usePRDWorkflow";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Loader2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
+import { WorkflowErrorBoundary } from "@/app/components/workflow/WorkflowErrorBoundary";
 
 export default function NewPRDPage() {
   const [projectId, setProjectId] = useState<Id<"projects"> | null>(null);
   const createProject = useMutation(api.projects.createProject);
-  const { state, startWorkflow } = usePRDWorkflow(projectId);
+  const { state, startWorkflow, resetWorkflow } = usePRDWorkflow(projectId);
   const [formData, setFormData] = useState({
     appName: "",
     description: "",
     targetUsers: "",
   });
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const runWorkflow = async () => {
     let effectiveProjectId = projectId;
 
     if (!effectiveProjectId) {
@@ -51,20 +56,35 @@ export default function NewPRDPage() {
     );
   };
 
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    await runWorkflow();
+  };
+
   const handleDownloadPRD = () => {
     if (!state.finalPRD) return;
+    const safeName =
+      formData.appName?.trim().replace(/\s+/g, "-") || "PRD";
     const blob = new Blob([state.finalPRD], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${formData.appName || "prd"}.md`;
+    a.download = `${safeName}-PRD.md`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const handleCopyPRD = async () => {
     if (!state.finalPRD) return;
-    await navigator.clipboard.writeText(state.finalPRD);
+    try {
+      await navigator.clipboard.writeText(state.finalPRD);
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 2000);
+    } catch (err) {
+      console.error("Copy failed", err);
+      setCopyState("failed");
+      setTimeout(() => setCopyState("idle"), 2000);
+    }
   };
 
   const currentStepOutput = useMemo(() => {
@@ -107,7 +127,7 @@ export default function NewPRDPage() {
         </p>
       </div>
 
-      {(state.currentStep > 0 || state.isProcessing) && (
+      {(state.currentStep > 0 || state.isProcessing || state.error) && (
         <StepIndicator currentStep={state.currentStep || 1} isProcessing={state.isProcessing} />
       )}
 
@@ -118,7 +138,14 @@ export default function NewPRDPage() {
           onSubmit={handleSubmit}
           actions={
             <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={state.isProcessing}>
-              {state.isProcessing ? "Generating..." : "Generate PRD"}
+              {state.isProcessing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                "Generate PRD"
+              )}
             </Button>
           }
         >
@@ -155,143 +182,155 @@ export default function NewPRDPage() {
 
         </StepForm>
 
-        <div className="space-y-4">
-          <AgentThinking
-            currentStep={state.currentStep || 1}
-            isProcessing={state.isProcessing}
-            output={currentStepOutput}
-          />
+        <WorkflowErrorBoundary onReset={resetWorkflow}>
+          <div className="space-y-4">
+            <AgentThinking
+              currentStep={state.currentStep || 1}
+              isProcessing={state.isProcessing}
+              output={currentStepOutput}
+            />
 
-          {state.valueProp && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Identity</CardTitle>
-                <CardDescription>Generated value proposition</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm whitespace-pre-wrap">{state.valueProp}</p>
-              </CardContent>
-            </Card>
-          )}
+            {state.valueProp && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Identity</CardTitle>
+                  <CardDescription>Generated value proposition</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm whitespace-pre-wrap">{state.valueProp}</p>
+                </CardContent>
+              </Card>
+            )}
 
-          {state.mvpFeatures && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">MVP features</CardTitle>
-                <CardDescription>Prioritized feature list with roadmap</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="space-y-2">
-                  {state.mvpFeatures.map((feature, idx) => (
-                    <div key={idx} className="rounded-md border p-3">
-                      <div className="flex items-center justify-between">
-                        <p className="font-medium">{feature.name}</p>
-                        <Badge variant="secondary">{feature.priority}</Badge>
+            {state.mvpFeatures && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">MVP features</CardTitle>
+                  <CardDescription>Prioritized feature list with roadmap</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="space-y-2">
+                    {state.mvpFeatures.map((feature, idx) => (
+                      <div key={idx} className="rounded-md border p-3">
+                        <div className="flex items-center justify-between">
+                          <p className="font-medium">{feature.name}</p>
+                          <Badge variant="secondary">{feature.priority}</Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{feature.description}</p>
                       </div>
-                      <p className="text-sm text-muted-foreground">{feature.description}</p>
-                    </div>
-                  ))}
-                </div>
-                {state.roadmap && (
-                  <>
-                    <Separator />
-                    <div className="text-sm">
-                      <p className="font-medium mb-1">Roadmap</p>
+                    ))}
+                  </div>
+                  {state.roadmap && (
+                    <>
+                      <Separator />
+                      <div className="text-sm">
+                        <p className="font-medium mb-1">Roadmap</p>
+                        <pre className="bg-muted rounded-md p-3 text-xs whitespace-pre-wrap overflow-x-auto">
+                          {JSON.stringify(state.roadmap, null, 2)}
+                        </pre>
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {state.architectureDiagram && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Architecture</CardTitle>
+                  <CardDescription>Diagram, data models, and API routes</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div>
+                    <p className="font-medium text-sm mb-1">Mermaid diagram (markdown)</p>
+                    <pre className="bg-muted rounded-md p-3 text-xs whitespace-pre-wrap overflow-x-auto">
+                      {state.architectureDiagram}
+                    </pre>
+                  </div>
+                  {state.dataModels && (
+                    <div>
+                      <p className="font-medium text-sm mb-1">Data models</p>
                       <pre className="bg-muted rounded-md p-3 text-xs whitespace-pre-wrap overflow-x-auto">
-                        {JSON.stringify(state.roadmap, null, 2)}
+                        {JSON.stringify(state.dataModels, null, 2)}
                       </pre>
                     </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                  )}
+                  {state.apiRoutes && (
+                    <div>
+                      <p className="font-medium text-sm mb-1">API routes</p>
+                      <pre className="bg-muted rounded-md p-3 text-xs whitespace-pre-wrap overflow-x-auto">
+                        {JSON.stringify(state.apiRoutes, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
-          {state.architectureDiagram && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Architecture</CardTitle>
-                <CardDescription>Diagram, data models, and API routes</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div>
-                  <p className="font-medium text-sm mb-1">Mermaid diagram</p>
+            {state.techStack && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Tech stack</CardTitle>
+                  <CardDescription>Recommendations with justification</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
                   <pre className="bg-muted rounded-md p-3 text-xs whitespace-pre-wrap overflow-x-auto">
-                    {state.architectureDiagram}
+                    {JSON.stringify(state.techStack, null, 2)}
                   </pre>
-                </div>
-                {state.dataModels && (
-                  <div>
-                    <p className="font-medium text-sm mb-1">Data models</p>
-                    <pre className="bg-muted rounded-md p-3 text-xs whitespace-pre-wrap overflow-x-auto">
-                      {JSON.stringify(state.dataModels, null, 2)}
-                    </pre>
+                  {state.stackJustification && (
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                      {state.stackJustification}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {state.finalPRD && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">PRD</CardTitle>
+                  <CardDescription>Full markdown output</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="prose prose-sm max-w-none bg-muted p-4 rounded-md max-h-96 overflow-y-auto dark:prose-invert">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} className="prose-sm">
+                      {state.finalPRD}
+                    </ReactMarkdown>
                   </div>
-                )}
-                {state.apiRoutes && (
-                  <div>
-                    <p className="font-medium text-sm mb-1">API routes</p>
-                    <pre className="bg-muted rounded-md p-3 text-xs whitespace-pre-wrap overflow-x-auto">
-                      {JSON.stringify(state.apiRoutes, null, 2)}
-                    </pre>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <Button onClick={handleDownloadPRD} className="flex-1" variant="secondary">
+                      Download .md
+                    </Button>
+                    <Button variant="outline" onClick={handleCopyPRD} className="flex-1">
+                      {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy"}
+                    </Button>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
+                </CardContent>
+              </Card>
+            )}
 
-          {state.techStack && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Tech stack</CardTitle>
-                <CardDescription>Recommendations with justification</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <pre className="bg-muted rounded-md p-3 text-xs whitespace-pre-wrap overflow-x-auto">
-                  {JSON.stringify(state.techStack, null, 2)}
-                </pre>
-                {state.stackJustification && (
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                    {state.stackJustification}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {state.finalPRD && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">PRD</CardTitle>
-                <CardDescription>Full markdown output</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="prose prose-sm max-w-none bg-muted p-4 rounded-md max-h-96 overflow-y-auto dark:prose-invert">
-                  <pre className="whitespace-pre-wrap text-xs font-mono">{state.finalPRD}</pre>
-                </div>
-                <div className="flex gap-3">
-                  <Button onClick={handleDownloadPRD} className="flex-1">
-                    Download
-                  </Button>
-                  <Button variant="outline" onClick={handleCopyPRD} className="flex-1">
-                    Copy
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {state.error && (
-            <Card className="border-red-300 bg-red-50 dark:bg-red-950 dark:border-red-800">
-              <CardHeader>
-                <CardTitle className="text-red-600 dark:text-red-400">Error</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-red-600 dark:text-red-400">{state.error}</p>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+            {state.error && (
+              <Card className="border-red-300 bg-red-50 dark:bg-red-950 dark:border-red-800">
+                <CardHeader>
+                  <CardTitle className="text-red-600 dark:text-red-400">Something went wrong</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-red-600 dark:text-red-400">{state.error}</p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <Button onClick={resetWorkflow} variant="outline">
+                      Start over
+                    </Button>
+                    <Button onClick={runWorkflow} disabled={state.isProcessing}>
+                      Retry with same inputs
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </WorkflowErrorBoundary>
       </div>
     </main>
   );

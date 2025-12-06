@@ -9,6 +9,7 @@
 ## 📊 CURRENT STATUS - December 6, 2024
 
 **Latest updates (Dec 6, 2024):**
+- Added PRD markdown rendering with GFM, safer download names, copy feedback, and workflow error boundary/reset actions (Hour 4 polish).
 - `npm run dev` now runs Next.js + LangGraph; `dev:all` adds Convex only.
 - `langgraph:dev` now sources `.venv` so the CLI is available during dev.
 - Added NDJSON debug instrumentation on landing CTA render/click (session `debug-session`, runId `pre-fix`) to trace navigation to `/prd/new`.
@@ -277,16 +278,16 @@ pip install langgraph google-generativeai anthropic langgraph-cli httpx python-d
 
 ---
 
-### Hour 4: Polish + End-to-End (3:00 - 4:00) - NOT STARTED
+### Hour 4: Polish + End-to-End (3:00 - 4:00) - IN PROGRESS
 
 #### ⏳ H4.1 - End-to-End QA (20 min)
-- Start services, run full flow with real idea, log/fix issues
+- Start services, run full flow with real idea, log/fix issues (manual run pending)
 
-#### ⏳ H4.2 - UX Polish (15 min)
-- Improve loading/error states and resilience for streaming failures
+#### ✅ H4.2 - UX Polish (15 min)
+- Improved loading/error states with spinner button, stream-safe error messaging, retry/start-over controls, and workflow error boundary
 
-#### ⏳ H4.3 - PRD Output Polish (10 min)
-- Verify markdown render, download, and copy flows across browsers
+#### ✅ H4.3 - PRD Output Polish (10 min)
+- PRD now renders as markdown (GFM), download uses app-name PRD filename, copy gives inline confirmation
 
 #### ⏳ H4.4 - Optional Build Phase (15 min)
 - Wire optional build step if time allows

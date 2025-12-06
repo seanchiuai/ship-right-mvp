@@ -13,10 +13,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Python streaming runner, SSE API route, `usePRDWorkflow`, wizard UI, and workflow components to deliver the PRD flow end-to-end.
 - Gemini and Anthropic agent guides with refreshed agent inventory.
 - Test documentation for Hours 1-2 with recorded results.
+- PRD markdown rendering with GFM, safer download filenames, clipboard confirmation, and workflow error boundary/reset controls.
 
 ### Updated
 - Dev scripts now run Next.js with LangGraph; `dev:all` layers Convex.
 - Documentation aligned to the single-page `/prd/new` flow and streaming bridge.
+- UX polish for streaming flow: spinner on submit, friendlier stream errors, retry/start-over affordances.
 
 ### Fixed
 - `/prd/new` now creates projects before streaming and persists final PRDs to Convex.
