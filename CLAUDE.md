@@ -102,3 +102,4 @@ lib/langgraph/          # Python (3.14 in .venv)
 - **MANDATORY:** Git commit after every change (small, medium, or big). No exceptions. Commit immediately after completing any change, fix, or update.
 - Always constantly update /docs/CHANGELOG.md after pulling in new commits or making new commits. Keep logs concise. Only log information critical information my engineers need to know.
 - When a plan finishes executing, update the hackathon.md file in addition to /docs/CHANGELOG.md
+- When doing API or external service calls, always use agents in `.claude/agents/` to find find relevant information
