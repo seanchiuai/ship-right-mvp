@@ -84,7 +84,7 @@ export default function NewPRDPage() {
           timestamp: Date.now(),
         }),
       },
-    ).catch(() => {});
+    ).catch(() => { });
     // #endregion agent log
 
     const handleWindowError = (event: ErrorEvent) => {
@@ -109,7 +109,7 @@ export default function NewPRDPage() {
             timestamp: Date.now(),
           }),
         },
-      ).catch(() => {});
+      ).catch(() => { });
       // #endregion agent log
     };
 
@@ -141,16 +141,51 @@ export default function NewPRDPage() {
           timestamp: Date.now(),
         }),
       },
-    ).catch(() => {});
+    ).catch(() => { });
     // #endregion agent log
 
     if (!effectiveProjectId) {
-      effectiveProjectId = await createProject({
-        appName: formData.appName,
-        description: formData.description,
-        targetUsers: formData.targetUsers,
-      });
-      setProjectId(effectiveProjectId);
+      try {
+        effectiveProjectId = await createProject({
+          appName: formData.appName,
+          description: formData.description,
+          targetUsers: formData.targetUsers,
+        });
+        setProjectId(effectiveProjectId);
+
+        // #region agent log
+        fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "ui-pre-fix",
+            hypothesisId: "H1",
+            location: "app/prd/new/page.tsx:createProject",
+            message: "project created",
+            data: { projectId: effectiveProjectId },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => { });
+        // #endregion agent log
+      } catch (err) {
+        // #region agent log
+        fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "ui-pre-fix",
+            hypothesisId: "H1",
+            location: "app/prd/new/page.tsx:createProject-error",
+            message: "project creation failed",
+            data: { error: err instanceof Error ? err.message : String(err) },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => { });
+        // #endregion agent log
+        throw err;
+      }
     }
 
     await startWorkflow(
@@ -402,7 +437,7 @@ export default function NewPRDPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="prose prose-sm max-w-none bg-muted p-4 rounded-md max-h-96 overflow-y-auto dark:prose-invert">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]} className="prose-sm">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
                       {state.finalPRD}
                     </ReactMarkdown>
                   </div>

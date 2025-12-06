@@ -47,7 +47,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
   return new ReadableStream({
     start(controller) {
       const encoder = new TextEncoder();
-      const pythonPath = process.env.PYTHON_PATH || "python3";
+      const pythonPath = process.env.PYTHON_PATH || `${process.cwd()}/.venv/bin/python`;
       const python = spawn(pythonPath, ["-m", "lib.langgraph.runner"], {
         cwd: process.cwd(),
         env: { ...process.env },
@@ -69,7 +69,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
           data: { pythonPath, input },
           timestamp: Date.now(),
         }),
-      }).catch(() => {});
+      }).catch(() => { });
       // #endregion agent log
 
       const send = (payload: unknown) => {
@@ -90,7 +90,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
             data: { alreadyClosed: closed },
             timestamp: Date.now(),
           }),
-        }).catch(() => {});
+        }).catch(() => { });
         // #endregion agent log
 
         if (closed) {
@@ -124,7 +124,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
             data: { raw: data.toString(), lineCount: lines.length, receivedChunks },
             timestamp: Date.now(),
           }),
-        }).catch(() => {});
+        }).catch(() => { });
         // #endregion agent log
 
         for (const line of lines) {
@@ -146,7 +146,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
                   data: { node: chunk.node, currentStep: chunk.currentStep, sentNodes },
                   timestamp: Date.now(),
                 }),
-              }).catch(() => {});
+              }).catch(() => { });
               // #endregion agent log
             }
           } catch (err) {
@@ -163,7 +163,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
                 data: { line, error: err instanceof Error ? err.message : String(err) },
                 timestamp: Date.now(),
               }),
-            }).catch(() => {});
+            }).catch(() => { });
             // #endregion agent log
 
             // Ignore non-JSON log lines
@@ -175,6 +175,22 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
       python.stderr.on("data", (data) => {
         const errorText = data.toString();
         console.error(`Python stderr: ${errorText}`);
+
+        // #region agent log
+        fetch("http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "initial",
+            hypothesisId: "H4",
+            location: "app/api/prd/stream/route.ts:stderr",
+            message: "python stderr output",
+            data: { errorText },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => { });
+        // #endregion agent log
 
         if (!errorText.includes("UserWarning") && !errorText.includes("deprecation")) {
           send({ type: "error", message: errorText });
@@ -202,7 +218,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
             data: { code },
             timestamp: Date.now(),
           }),
-        }).catch(() => {});
+        }).catch(() => { });
         // #endregion agent log
 
         close();
@@ -230,7 +246,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
             data: { error: err instanceof Error ? err.message : String(err) },
             timestamp: Date.now(),
           }),
-        }).catch(() => {});
+        }).catch(() => { });
         // #endregion agent log
 
         close();
@@ -255,7 +271,7 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
               data: {},
               timestamp: Date.now(),
             }),
-          }).catch(() => {});
+          }).catch(() => { });
           // #endregion agent log
 
           close();
