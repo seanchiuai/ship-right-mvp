@@ -225,3 +225,26 @@ When implementing features:
 - Use structured outputs from LLMs (via tool calling)
 - Stream state updates to Convex for persistence
 - Design UI to show agent thinking process, not just results
+
+### Code Modularity
+
+Write modular, reusable code:
+
+**Python (LangGraph):**
+- Each node in `lib/langgraph/nodes/` should be a single file with one primary function
+- Extract shared LLM logic into `lib/langgraph/tools/`
+- Keep prompts in `lib/langgraph/prompts/` as separate modules, not hardcoded strings
+- Use type hints and TypedDicts for all state definitions
+
+**TypeScript (Next.js):**
+- Components should be small and focused on a single responsibility
+- Extract business logic into hooks (e.g., `usePRDWorkflow`, `useConvex`)
+- Create reusable UI components in `components/` (use shadcn/ui as base)
+- Keep API routes thin - they should orchestrate, not implement
+- Use TypeScript types from Convex schema (`convex/_generated/dataModel.d.ts`)
+
+**General:**
+- Avoid large monolithic files (>300 lines = consider splitting)
+- Prefer composition over inheritance
+- Extract constants and configuration into separate files
+- Write pure functions when possible for easier testing
