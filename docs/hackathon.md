@@ -8,6 +8,12 @@
 
 ## 📊 CURRENT STATUS - December 6, 2024
 
+**Latest updates (Dec 6, 2024):**
+- Added NDJSON debug instrumentation on landing CTA render/click (session `debug-session`, runId `pre-fix`) to trace navigation to `/prd/new`.
+- Added SSE client instrumentation in `hooks/usePRDWorkflow.ts` (runId `client-pre-fix`) to capture EventSource start/open/message/node_complete/parse errors/onerror.
+- Added server-side stdout/node counters in `app/api/prd/stream/route.ts` (runId `initial`) to correlate delivered node_complete events.
+- Next.js dev server must be launched with full permissions (`required_permissions: ['all']`) to avoid macOS EPERM on `.env.local`.
+
 ### ✅ COMPLETED (Initialization Phase)
 
 **Infrastructure Setup:**
@@ -110,6 +116,8 @@
 1. ⏳ End-to-end manual run + bug fixes
 2. ⏳ Error polish and loading states
 3. ⏳ Optional build phase wiring (stretch)
+
+**Latest verification:** `/api/prd/stream` SSE run completes all 5 steps with valid API keys; landing (`/`) and wizard (`/prd/new`) respond 200 during dev.
 
 ### 🚧 BLOCKERS
 

@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Updated - December 6, 2024 - Dev server & streaming verification ✅
+- Made `tailwind.config.ts` ESM-safe by importing `tailwindcss-animate` to keep Next.js dev server running.
+- Re-ran `/api/prd/stream` with valid API keys: full 5-step stream completed and emitted `workflow_complete`.
+
+### Added - December 6, 2024 - Landing CTA debug instrumentation ✅
+- Added NDJSON debug fetch logs in `app/page.tsx` (render + CTA click + router push) using session `debug-session` / runId `pre-fix` to trace navigation to `/prd/new`.
+- Noted that running `npm run dev` requires full permissions (`required_permissions: ['all']`) due to macOS EPERM on `.env.local`; use the elevated run when launching Next.js locally.
+- Added client-side EventSource instrumentation in `hooks/usePRDWorkflow.ts` (start/open/message/node_complete/parse-error/onerror) with runId `client-pre-fix` to trace SSE lifecycle and abort causes.
+- Added server-side counters in `app/api/prd/stream/route.ts` for received stdout lines and forwarded node_complete events (runId `initial`) to correlate with client EventSource logs.
+
 ### Updated - December 6, 2024 - Hour 3 frontend streaming refresh ✅
 - Added GET-friendly SSE route at `app/api/prd/stream/route.ts` (EventSource-compatible) with shared helper for POST, abort-safe Python spawn, and structured error streaming.
 - Reworked `usePRDWorkflow` to consume EventSource, normalize snake_case outputs to UI state, and optionally persist to Convex.
