@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed - December 6, 2024 - Persist generated PRDs ✅
+- `hooks/usePRDWorkflow` now writes final PRDs to Convex (`prds.savePRD`) when the generate_prd node completes, with dedupe to avoid double inserts.
+- `convex/projects.updateWorkflowState` now records `finalPRD` and reads both `current_step`/`currentStep`, preventing final documents from being dropped.
+
 ### Updated - December 6, 2024 - Dev server & streaming verification ✅
 - Made `tailwind.config.ts` ESM-safe by importing `tailwindcss-animate` to keep Next.js dev server running.
 - Re-ran `/api/prd/stream` with valid API keys: full 5-step stream completed and emitted `workflow_complete`.

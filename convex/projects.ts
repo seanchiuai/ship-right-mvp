@@ -27,11 +27,25 @@ export const updateWorkflowState = mutation({
     state: v.any(),
   },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.projectId, {
+    const currentStep =
+      (args.state as any).current_step ??
+      (args.state as any).currentStep ??
+      1;
+    const finalPRD =
+      (args.state as any).final_prd ??
+      (args.state as any).finalPRD;
+
+    const updates: Record<string, any> = {
       workflowState: args.state,
-      currentStep: args.state.current_step || 1,
+      currentStep,
       updatedAt: Date.now(),
-    });
+    };
+
+    if (finalPRD) {
+      updates.finalPRD = finalPRD;
+    }
+
+    await ctx.db.patch(args.projectId, updates);
   },
 });
 

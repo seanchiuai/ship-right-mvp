@@ -13,6 +13,7 @@
 - Added SSE client instrumentation in `hooks/usePRDWorkflow.ts` (runId `client-pre-fix`) to capture EventSource start/open/message/node_complete/parse errors/onerror.
 - Added server-side stdout/node counters in `app/api/prd/stream/route.ts` (runId `initial`) to correlate delivered node_complete events.
 - Next.js dev server must be launched with full permissions (`required_permissions: ['all']`) to avoid macOS EPERM on `.env.local`.
+- Fixed PRD persistence gap: final PRD chunks now trigger Convex `savePRD` and patch `projects.finalPRD`, so generated docs are stored instead of being dropped.
 
 ### ✅ COMPLETED (Initialization Phase)
 

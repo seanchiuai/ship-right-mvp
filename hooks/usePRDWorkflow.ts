@@ -46,7 +46,9 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
   });
 
   const updateWorkflowState = useMutation(api.projects.updateWorkflowState);
+  const savePRD = useMutation(api.prds.savePRD);
   const sourceRef = useRef<EventSource | null>(null);
+  const prdSavedRef = useRef(false);
 
   const closeStream = useCallback(() => {
     if (sourceRef.current) {
@@ -62,6 +64,7 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
   const startWorkflow = useCallback(
     (appName: string, description: string, targetUsers: string) => {
       closeStream();
+      prdSavedRef.current = false;
       setState((prev) => ({
         ...prev,
         isProcessing: true,
@@ -85,12 +88,72 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
       });
       if (projectId) params.append("projectId", projectId);
 
+      // #region agent log
+      fetch(
+        "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: "debug-session",
+            runId: "client-pre-fix",
+            hypothesisId: "H3",
+            location: "hooks/usePRDWorkflow.ts:startWorkflow",
+            message: "EventSource start",
+            data: { appName, hasProjectId: Boolean(projectId) },
+            timestamp: Date.now(),
+          }),
+        },
+      ).catch(() => {});
+      // #endregion agent log
+
       const eventSource = new EventSource(`/api/prd/stream?${params.toString()}`);
       sourceRef.current = eventSource;
+
+      eventSource.onopen = () => {
+        // #region agent log
+        fetch(
+          "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sessionId: "debug-session",
+              runId: "client-pre-fix",
+              hypothesisId: "H3",
+              location: "hooks/usePRDWorkflow.ts:onopen",
+              message: "EventSource open",
+              data: {},
+              timestamp: Date.now(),
+            }),
+          },
+        ).catch(() => {});
+        // #endregion agent log
+      };
 
       eventSource.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
+          const nodeType = data.type ?? data.node;
+          // #region agent log
+          fetch(
+            "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                sessionId: "debug-session",
+                runId: "client-pre-fix",
+                hypothesisId: "H3",
+                location: "hooks/usePRDWorkflow.ts:onmessage",
+                message: "EventSource message received",
+                data: { nodeType, raw: event.data.slice(0, 200) },
+                timestamp: Date.now(),
+              }),
+            },
+          ).catch(() => {});
+          // #endregion agent log
+
           if (data.type === "node_complete") {
             const normalized = normalizeNodeData(data.data || {});
             setState((prev) => {
@@ -115,7 +178,40 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
               }).catch((err) =>
                 console.error("Failed to persist workflow state:", err)
               );
+
+              const finalPRDFromNode =
+                (data.data?.final_prd as string | undefined) ??
+                (data.data?.finalPRD as string | undefined);
+
+              if (finalPRDFromNode && !prdSavedRef.current) {
+                prdSavedRef.current = true;
+                void savePRD({
+                  projectId,
+                  content: finalPRDFromNode,
+                }).catch((err) =>
+                  console.error("Failed to save PRD:", err)
+                );
+              }
             }
+
+            // #region agent log
+            fetch(
+              "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  sessionId: "debug-session",
+                  runId: "client-pre-fix",
+                  hypothesisId: "H3",
+                  location: "hooks/usePRDWorkflow.ts:onmessage",
+                  message: "node_complete received",
+                  data: { node: data.node ?? data.type, currentStep: data.currentStep ?? data.data?.current_step },
+                  timestamp: Date.now(),
+                }),
+              },
+            ).catch(() => {});
+            // #endregion agent log
           } else if (data.type === "workflow_complete") {
             setState((prev) => ({
               ...prev,
@@ -133,6 +229,26 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
           }
         } catch (err) {
           console.error("Failed to parse SSE data:", err);
+
+          // #region agent log
+          fetch(
+            "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                sessionId: "debug-session",
+                runId: "client-pre-fix",
+                hypothesisId: "H4",
+                location: "hooks/usePRDWorkflow.ts:onmessage",
+                message: "parse failure",
+                data: { error: err instanceof Error ? err.message : String(err), raw: event.data },
+                timestamp: Date.now(),
+              }),
+            },
+          ).catch(() => {});
+          // #endregion agent log
+
           setState((prev) => ({
             ...prev,
             isProcessing: false,
@@ -144,6 +260,26 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
 
       eventSource.onerror = (event) => {
         console.error("EventSource error:", event);
+
+        // #region agent log
+        fetch(
+          "http://127.0.0.1:7242/ingest/e5e4c2c7-a48b-4436-8520-8eaa70620c22",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              sessionId: "debug-session",
+              runId: "client-pre-fix",
+              hypothesisId: "H4",
+              location: "hooks/usePRDWorkflow.ts:onerror",
+              message: "EventSource error",
+              data: { readyState: eventSource.readyState },
+              timestamp: Date.now(),
+            }),
+          },
+        ).catch(() => {});
+        // #endregion agent log
+
         setState((prev) => ({
           ...prev,
           isProcessing: false,
@@ -152,7 +288,7 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
         closeStream();
       };
     },
-    [closeStream, projectId, updateWorkflowState]
+    [closeStream, projectId, savePRD, updateWorkflowState]
   );
 
   return { state, startWorkflow };
