@@ -38,37 +38,21 @@ Ship Right transforms app ideas into production-ready PRDs through:
 
 ---
 
-## 3. Architecture: LangGraph Workflow
+## 3. Architecture: LangGraph Workflow (Current)
 
 ```
-┌─────────────────────────────────────────────────┐
-│              LANGGRAPH WORKFLOW                  │
-│                                                 │
-│  ┌────────────┐    ┌─────────────┐             │
-│  │  Identity  │ →  │  Features   │             │
-│  │   Node     │    │    Node     │             │
-│  └────────────┘    └─────────────┘             │
-│         │                  │                    │
-│         ▼                  ▼                    │
-│  ┌────────────┐    ┌─────────────┐             │
-│  │Architecture│ →  │ Tech Stack  │             │
-│  │    Node    │    │    Node     │             │
-│  └────────────┘    └─────────────┘             │
-│                            │                    │
-│                            ▼                    │
-│                    ┌─────────────┐             │
-│                    │  Generate   │             │
-│                    │  PRD Node   │             │
-│                    └─────────────┘             │
-│                            │                    │
-│                            ▼                    │
-│                    ┌─────────────┐             │
-│                    │    Build    │ (optional)  │
-│                    │    Node     │             │
-│                    │  (E2B +     │             │
-│                    │ Claude Code)│             │
-│                    └─────────────┘             │
-└─────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────┐
+│              LANGGRAPH WORKFLOW (LIVE)            │
+│                                                   │
+│  Identity → Features → Architecture → Tech Stack  │
+│                      ↓                            │
+│               Generate PRD → (optional) Build     │
+│                                                   │
+│  - 5-step linear path is implemented today        │
+│  - Build step is a stretch: only executed when    │
+│    explicitly triggered and when Anthropic/E2B    │
+│    keys are provided                              │
+└───────────────────────────────────────────────────┘
 ```
 
 Each node:
@@ -82,113 +66,48 @@ Each node:
 
 ## 4. User Flow (5 Steps)
 
+### Step 0: Project Creation (Landing → Wizard)
+- Landing CTA creates a Convex project and routes to `/prd/new` with `projectId`
+- Wizard is single-page (no per-step routes)
+- All steps stream into one page using EventSource
+
 ### Step 1: App Identity
-**User Input:**
-- App name
-- One-sentence description
-- Target users
-- Core problem solved
-
-**Agent Output:**
-- Refined app description
-- User personas
-- Value proposition
-
-**LangGraph Node:** `identity_node`
-- Tool: `analyze_market_fit`
-- State: `{name, description, personas, value_prop}`
+- Inputs: app name, one-liner description, target users, problem
+- Output: refined description, personas, value proposition
+- Node: `identity`
 
 ---
 
 ### Step 2: Feature Prioritization
-**User Input:**
-- Lists desired features
-- Marks must-haves vs nice-to-haves
-
-**Agent Output:**
-- MVP feature set (ranked)
-- Phase 1/2/3 roadmap
-- Complexity estimates
-
-**LangGraph Node:** `features_node`
-- Tool: `prioritize_features`
-- Tool: `estimate_complexity`
-- State: `{mvp_features, roadmap, complexity_map}`
+- Inputs: optional desired features
+- Output: MVP feature set + 3-phase roadmap
+- Node: `features`
 
 ---
 
 ### Step 3: System Architecture
-**User Input:**
-- Reviews suggested architecture
-- Confirms/adjusts components
-
-**Agent Output:**
-- Component diagram (Mermaid)
-- Data flow visualization
-- API endpoints outline
-
-**LangGraph Node:** `architecture_node`
-- Tool: `generate_architecture_diagram`
-- Tool: `design_data_models`
-- State: `{components, data_models, api_routes}`
+- Output: Mermaid architecture diagram, data models, API routes
+- Node: `architecture`
 
 ---
 
 ### Step 4: Tech Stack Selection
-**User Input:**
-- Preferences (if any)
-- Hosting constraints
-- Team skills
-
-**Agent Output:**
-- Recommended stack with justification
-- Alternative options
-- Integration patterns
-
-**LangGraph Node:** `tech_stack_node`
-- Tool: `recommend_stack`
-- Tool: `search_stack_docs` (Context7)
-- State: `{primary_stack, alternatives, integrations}`
+- Output: recommended stack with justification
+- Node: `tech_stack`
 
 ---
 
 ### Step 5: PRD Generation
-**No user input - automatic**
-
-**Agent Output:**
-- Complete PRD markdown
-- Engineering specs
-- Implementation checklist
-- Downloadable document
-
-**LangGraph Node:** `generate_prd_node`
-- Tool: `compile_prd`
-- Tool: `generate_specs`
-- State: `{final_prd, specs, checklist}`
+- No additional input; compiles all prior state
+- Output: final PRD markdown (persisted to Convex)
+- Node: `generate_prd`
 
 ---
 
-### Step 6: Build (Optional)
-**User Input:**
-- Confirm to start build
-- Select modules to build
-
-**Agent Output:**
-- Live code execution in E2B
-- Real-time build logs
-- Working prototype/MVP
-
-**LangGraph Node:** `build_node`
-- Tool: `spawn_e2b_sandbox`
-- Tool: `execute_claude_code`
-- State: `{sandbox_id, build_logs, deployed_url}`
-
-**Implementation:**
-- Spawns E2B sandbox per module/component
-- Feeds PRD context to Claude Code via Anthropic API
-- Claude Code writes/tests/fixes code autonomously
-- Streams build progress to UI
-- Returns working app URL
+### Step 6: Build (Optional Stretch)
+- Triggered only when Anthropic/E2B keys are configured and user opts in
+- Output: build logs + optional preview URL
+- Node: `build` (not part of default 5-step happy path)
 
 ---
 
@@ -262,40 +181,37 @@ class PRDState(TypedDict):
     messages: Annotated[list, "conversation history"]
 ```
 
-### Graph Definition
+### Graph Definition (Implemented)
 ```python
 from langgraph.graph import StateGraph, END
+from lib.langgraph.nodes import (
+    identity, features, architecture, tech_stack, generate_prd,
+    # build is optional
+)
 
 workflow = StateGraph(PRDState)
 
-# Add nodes
-workflow.add_node("identity", identity_node)
-workflow.add_node("features", features_node)
-workflow.add_node("architecture", architecture_node)
-workflow.add_node("tech_stack", tech_stack_node)
-workflow.add_node("generate_prd", generate_prd_node)
-workflow.add_node("build", build_node)
+workflow.add_node("identity", identity)
+workflow.add_node("features", features)
+workflow.add_node("architecture", architecture)
+workflow.add_node("tech_stack", tech_stack)
+workflow.add_node("generate_prd", generate_prd)
 
-# Add edges
+# Optional build branch (stretch)
+# workflow.add_node("build", build)
+
 workflow.add_edge("identity", "features")
 workflow.add_edge("features", "architecture")
 workflow.add_edge("architecture", "tech_stack")
 workflow.add_edge("tech_stack", "generate_prd")
 
-# Conditional edge: user can choose to build or end
-def should_build(state: PRDState) -> str:
-    return "build" if state.get("start_build") else END
+# Build only if explicitly requested (disabled by default)
+# def should_build(state: PRDState) -> str:
+#     return "build" if state.get("start_build") else END
+# workflow.add_conditional_edges("generate_prd", should_build, {"build": "build", END: END})
+# workflow.add_edge("build", END)
 
-workflow.add_conditional_edges(
-    "generate_prd",
-    should_build,
-    {"build": "build", END: END}
-)
-workflow.add_edge("build", END)
-
-# Set entry point
 workflow.set_entry_point("identity")
-
 app = workflow.compile()
 ```
 
@@ -400,59 +316,86 @@ Test as you build. Deploy when ready."""
 
 ## 7. Integration with Next.js
 
-### API Route Pattern
+### API Route Pattern (SSE)
 ```typescript
-// app/api/prd/workflow/route.ts
-import { app } from '@/lib/langgraph'
+// app/api/prd/stream/route.ts
+import { NextRequest } from "next/server"
+import { spawn } from "node:child_process"
 
-export async function POST(req: Request) {
-  const { step, userInput } = await req.json()
-  
-  // Stream LangGraph execution
-  const stream = await app.stream(
-    { ...userInput, current_step: step },
-    { streamMode: "values" }
-  )
-  
-  // Return SSE stream
-  return new Response(
-    new ReadableStream({
-      async start(controller) {
-        for await (const chunk of stream) {
-          controller.enqueue(`data: ${JSON.stringify(chunk)}\n\n`)
-        }
-        controller.close()
-      }
-    }),
-    { headers: { "Content-Type": "text/event-stream" } }
-  )
+export async function GET(req: NextRequest) {
+  // mirror POST; GET is EventSource-friendly
+  const body = JSON.stringify(Object.fromEntries(req.nextUrl.searchParams))
+  return streamWorkflow(body)
+}
+
+export async function POST(req: NextRequest) {
+  const body = await req.text()
+  return streamWorkflow(body)
+}
+
+function streamWorkflow(body: string) {
+  const python = spawn("python3", ["-m", "lib.langgraph.runner"])
+  python.stdin.write(body)
+  python.stdin.end()
+
+  const encoder = new TextEncoder()
+  const stream = new ReadableStream({
+    start(controller) {
+      python.stdout.on("data", (data) => {
+        controller.enqueue(encoder.encode(`data: ${data.toString().trim()}\n\n`))
+      })
+      python.stderr.on("data", (data) => {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: data.toString() })}\n\n`))
+      })
+      python.on("close", () => controller.close())
+    },
+  })
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      Connection: "keep-alive",
+      "Cache-Control": "no-cache",
+    },
+  })
 }
 ```
 
-### Frontend Hook
+### Frontend Hook (Single-Page Wizard)
 ```typescript
 // hooks/usePRDWorkflow.ts
-export function usePRDWorkflow() {
-  const [state, setState] = useState<PRDState>()
+export function usePRDWorkflow(projectId?: Id<"projects">) {
+  const [state, setState] = useState<PRDState | null>(null)
   const [isStreaming, setIsStreaming] = useState(false)
-  
-  const executeStep = async (step: number, input: any) => {
+
+  const startWorkflow = useCallback(async (input: WorkflowInput) => {
     setIsStreaming(true)
-    
-    const eventSource = new EventSource('/api/prd/workflow')
-    eventSource.onmessage = (event) => {
-      const newState = JSON.parse(event.data)
-      setState(newState)
+    const params = new URLSearchParams({ projectId: projectId ?? "" })
+    const es = new EventSource(`/api/prd/stream?${params}`)
+
+    es.onmessage = (event) => {
+      const chunk = JSON.parse(event.data)
+      setState((prev) => ({ ...prev, ...chunk }))
+      if (chunk.type === "node_complete" && chunk.node === "generate_prd" && projectId) {
+        // persist final PRD to Convex
+        savePRD({ projectId, content: chunk.data.final_prd })
+      }
     }
-    eventSource.onerror = () => {
+
+    es.onerror = () => {
       setIsStreaming(false)
-      eventSource.close()
+      es.close()
     }
-  }
-  
-  return { state, executeStep, isStreaming }
+  }, [projectId])
+
+  return { state, startWorkflow, isStreaming }
 }
 ```
+
+### Persistence (Convex)
+- `projects` table stores workflow state per project and `finalPRD`
+- `prds` table stores versioned PRD markdown
+- `createProject` mutation runs before streaming; `savePRD` persists the final document when `generate_prd` completes
 
 ---
 
@@ -534,22 +477,15 @@ export const updateWorkflowState = mutation({
 ship-right/
 ├── app/
 │   ├── page.tsx                  # Landing page
-│   ├── dashboard/
-│   │   └── page.tsx              # Project list
 │   ├── prd/
-│   │   ├── [id]/
-│   │   │   ├── step1/page.tsx    # Identity
-│   │   │   ├── step2/page.tsx    # Features
-│   │   │   ├── step3/page.tsx    # Architecture
-│   │   │   ├── step4/page.tsx    # Tech Stack
-│   │   │   ├── step5/page.tsx    # Generate PRD
-│   │   │   └── step6/page.tsx    # Build (optional)
-│   │   └── components/
-│   │       ├── WorkflowProgress.tsx
-│   │       └── BuildLogs.tsx
+│   │   └── new/page.tsx          # Single-page 5-step wizard
+│   ├── components/workflow/
+│   │   ├── StepIndicator.tsx
+│   │   ├── StepForm.tsx
+│   │   └── AgentThinking.tsx
 │   └── api/
 │       └── prd/
-│           └── workflow/route.ts # LangGraph endpoint
+│           └── stream/route.ts   # SSE LangGraph endpoint
 │
 ├── lib/
 │   ├── langgraph/

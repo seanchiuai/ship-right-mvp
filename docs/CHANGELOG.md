@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Updated - December 6, 2024 - Documentation alignment ✅
+- Synced `docs/PRD.md` with current stack: `/prd/new` single-page wizard, `/api/prd/stream` SSE bridge to Python runner, 5-node LangGraph path (optional build), and Convex persistence notes.
+- Reflected the doc update in `docs/hackathon.md` latest updates.
+
 ### Fixed - December 6, 2024 - /prd/new now persists PRDs ✅
 - `/prd/new` now creates a Convex project before streaming and passes the projectId into the workflow so generated PRDs insert into `prds` and `projects.finalPRD`.
 - `usePRDWorkflow` accepts a projectId override and warns if a PRD is produced without a project, preventing silent drops.
