@@ -1,91 +1,147 @@
-import { spawn } from 'child_process';
-import { NextRequest } from 'next/server';
+import { spawn } from "child_process";
+import { NextRequest } from "next/server";
 
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
-  const { projectId, appName, description, targetUsers } = await request.json();
+type WorkflowInput = {
+  appName: string;
+  description: string;
+  targetUsers: string;
+  projectId?: string;
+};
 
-  const stream = new ReadableStream({
+const STREAM_HEADERS = {
+  "Content-Type": "text/event-stream; charset=utf-8",
+  "Cache-Control": "no-cache, no-transform",
+  Connection: "keep-alive",
+};
+
+function parseInputFromUrl(request: NextRequest): WorkflowInput | null {
+  const { searchParams } = request.nextUrl;
+  const appName = searchParams.get("appName") || "";
+  const description = searchParams.get("description") || "";
+  const targetUsers = searchParams.get("targetUsers") || "";
+  const projectId = searchParams.get("projectId") || undefined;
+
+  if (!appName || !description || !targetUsers) return null;
+  return { appName, description, targetUsers, projectId };
+}
+
+async function parseInputFromBody(request: NextRequest): Promise<WorkflowInput | null> {
+  try {
+    const body = await request.json();
+    if (!body.appName || !body.description || !body.targetUsers) return null;
+    return {
+      appName: body.appName,
+      description: body.description,
+      targetUsers: body.targetUsers,
+      projectId: body.projectId,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
+  return new ReadableStream({
     start(controller) {
       const encoder = new TextEncoder();
-
-      // Spawn Python process
-      const pythonPath = process.env.PYTHON_PATH || 'python3';
-      const python = spawn(pythonPath, ['-m', 'lib.langgraph.runner'], {
+      const pythonPath = process.env.PYTHON_PATH || "python3";
+      const python = spawn(pythonPath, ["-m", "lib.langgraph.runner"], {
         cwd: process.cwd(),
         env: { ...process.env },
       });
 
-      // Write input to stdin
-      const input = JSON.stringify({ appName, description, targetUsers });
-      python.stdin.write(input);
+      const send = (payload: unknown) => {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
+      };
+
+      const close = () => {
+        if (!controller) return;
+        controller.close();
+      };
+
+      // Write workflow input to stdin
+      python.stdin.write(JSON.stringify(input));
       python.stdin.end();
 
-      // Stream stdout chunks
-      python.stdout.on('data', (data) => {
-        const lines = data.toString().split('\n').filter((line: string) => line.trim());
+      python.stdout.on("data", (data) => {
+        const lines = data
+          .toString()
+          .split("\n")
+          .filter((line: string) => line.trim());
 
-        lines.forEach((line: string) => {
+        for (const line of lines) {
           try {
             const chunk = JSON.parse(line);
-            // Send as SSE: "data: {...}\n\n"
-            const sseMessage = `data: ${JSON.stringify(chunk)}\n\n`;
-            controller.enqueue(encoder.encode(sseMessage));
-          } catch (e) {
-            // Skip malformed JSON (e.g., debug print statements)
-            console.warn('Skipping non-JSON line:', line);
+            send(chunk);
+          } catch {
+            // Ignore non-JSON log lines
+            console.warn("Skipping non-JSON line:", line);
           }
-        });
+        }
       });
 
-      // Handle errors
-      python.stderr.on('data', (data) => {
+      python.stderr.on("data", (data) => {
         const errorText = data.toString();
         console.error(`Python stderr: ${errorText}`);
 
-        // Only send user-facing errors (not library warnings)
-        if (!errorText.includes('UserWarning') && !errorText.includes('deprecation')) {
-          const errorMessage = `data: ${JSON.stringify({
-            type: 'error',
-            message: errorText
-          })}\n\n`;
-          controller.enqueue(encoder.encode(errorMessage));
+        if (!errorText.includes("UserWarning") && !errorText.includes("deprecation")) {
+          send({ type: "error", message: errorText });
         }
       });
 
-      // Close stream when done
-      python.on('close', (code) => {
-        console.log(`Python process exited with code ${code}`);
+      const shutdown = (code?: number | null) => {
         if (code !== 0 && code !== null) {
-          const errorMessage = `data: ${JSON.stringify({
-            type: 'error',
-            message: `Workflow failed with exit code ${code}`
-          })}\n\n`;
-          controller.enqueue(encoder.encode(errorMessage));
+          send({
+            type: "error",
+            message: `Workflow failed with exit code ${code}`,
+          });
         }
-        controller.close();
+        close();
+      };
+
+      python.on("close", shutdown);
+
+      python.on("error", (err) => {
+        console.error("Failed to spawn Python process:", err);
+        send({
+          type: "error",
+          message: `Failed to start workflow: ${err.message}`,
+        });
+        close();
       });
 
-      // Handle spawn errors
-      python.on('error', (err) => {
-        console.error('Failed to spawn Python process:', err);
-        const errorMessage = `data: ${JSON.stringify({
-          type: 'error',
-          message: `Failed to start workflow: ${err.message}`
-        })}\n\n`;
-        controller.enqueue(encoder.encode(errorMessage));
-        controller.close();
-      });
+      if (abortSignal) {
+        const abortHandler = () => {
+          if (!python.killed) {
+            python.kill("SIGTERM");
+          }
+          close();
+        };
+        abortSignal.addEventListener("abort", abortHandler, { once: true });
+      }
     },
   });
+}
 
-  return new Response(stream, {
-    headers: {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive',
-    },
-  });
+export async function GET(request: NextRequest) {
+  const input = parseInputFromUrl(request);
+  if (!input) {
+    return new Response("Missing required query params", { status: 400 });
+  }
+
+  const stream = createWorkflowStream(input, request.signal);
+  return new Response(stream, { headers: STREAM_HEADERS });
+}
+
+export async function POST(request: NextRequest) {
+  const input = await parseInputFromBody(request);
+  if (!input) {
+    return new Response("Invalid payload", { status: 400 });
+  }
+
+  const stream = createWorkflowStream(input, request.signal);
+  return new Response(stream, { headers: STREAM_HEADERS });
 }
