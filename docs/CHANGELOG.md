@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 - `/prd/new` now creates projects before streaming and persists final PRDs to Convex.
 - Tailwind config adjusted for ESM to keep the dev server stable.
+- LangGraph protobuf dependency conflict resolved by migrating from google-generativeai to langchain-google-genai SDK. All 5 node files refactored to use ChatGoogleGenerativeAI instead of GenerativeModel. LangGraph Studio now starts without errors.
 
 ### Verified
 - `npm run build` succeeds; LangGraph workflow end-to-end tests generate complete PRDs.
