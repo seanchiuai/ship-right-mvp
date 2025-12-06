@@ -90,7 +90,15 @@ lib/langgraph/          # Python (3.14 in .venv)
 **TypeScript:**
 - Small components, single responsibility
 - Business logic → hooks (`usePRDWorkflow`)
-- API routes = orchestrate, not implement
+- API routes = orchestrate, not implement¡
 - Use Convex types from `convex/_generated/`
 
 **General:** Files <300 lines, pure functions, composition over inheritance
+
+
+## Important Notes
+- Never add backwards compatibility
+- Always sacrifice grammar for the sake of conciseness in your responses
+- **MANDATORY:** Git commit after every change (small, medium, or big). No exceptions. Commit immediately after completing any change, fix, or update.
+- Always constantly update /docs/CHANGELOG.md after pulling in new commits or making new commits. Keep logs concise. Only log information critical information my engineers need to know.
+- When a plan finishes executing, update the hackathon.md file in addition to /docs/CHANGELOG.md

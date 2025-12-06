@@ -1,0 +1,115 @@
+import os
+import json
+from typing import Any, Dict
+import google.generativeai as genai
+from dotenv import load_dotenv
+from lib.langgraph.state import PRDState
+
+load_dotenv(".env.local")
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
+async def generate_prd_node(state: PRDState) -> PRDState:
+    """
+    Step 5: Compile all information into a comprehensive PRD document.
+
+    Input: All previous state (identity, features, architecture, tech_stack)
+    Output: final_prd (markdown document)
+    """
+    print(f"[Generate PRD] Compiling final PRD for {state['app_name']}")
+
+    try:
+        model = genai.GenerativeModel('gemini-1.5-pro')  # Use Pro for final document
+
+        # Serialize all data for the prompt
+        mvp_features_text = "\n".join([
+            f"- **{f['name']}** ({f['priority']}): {f['description']}"
+            for f in state.get('mvp_features', [])
+        ])
+
+        data_models_text = "\n".join([
+            f"- **{m['name']}**: {len(m.get('fields', []))} fields"
+            for m in state.get('data_models', [])
+        ])
+
+        api_routes_text = "\n".join([
+            f"- `{r['method']} {r['path']}`: {r['description']}"
+            for r in state.get('api_routes', [])
+        ])
+
+        tech_stack_summary = json.dumps(state.get('tech_stack', {}), indent=2)
+
+        prompt = f"""You are a senior product manager. Create a comprehensive Product Requirements Document (PRD) in markdown format.
+
+## Input Data
+
+**App Name:** {state['app_name']}
+**Description:** {state['description']}
+**Target Users:** {state['target_users']}
+**Value Proposition:** {state.get('value_prop', 'N/A')}
+
+**MVP Features:**
+{mvp_features_text}
+
+**Roadmap:** {json.dumps(state.get('roadmap', {}), indent=2)}
+
+**Architecture Diagram:**
+```mermaid
+{state.get('architecture_diagram', 'N/A')}
+```
+
+**Data Models:**
+{data_models_text}
+
+**API Routes:**
+{api_routes_text}
+
+**Tech Stack:**
+```json
+{tech_stack_summary}
+```
+
+**Stack Justification:** {state.get('stack_justification', 'N/A')}
+
+## PRD Structure
+
+Create a professional PRD with these sections:
+
+1. **Executive Summary** - High-level overview
+2. **Product Vision** - Value proposition and target users
+3. **Goals & Success Metrics** - What success looks like
+4. **User Stories** - Key user journeys
+5. **Feature Requirements** - Detailed MVP features
+6. **Technical Architecture** - System design and data models
+7. **Technology Stack** - Chosen technologies with rationale
+8. **Product Roadmap** - Phased delivery plan
+9. **Risks & Mitigations** - Potential challenges
+10. **Appendix** - Additional technical details
+
+Make it comprehensive, professional, and ready for engineering handoff.
+
+Return ONLY the markdown PRD document:"""
+
+        response = model.generate_content(prompt)
+        final_prd = response.text.strip()
+
+        # Remove any markdown code block wrapping
+        if final_prd.startswith("```markdown"):
+            final_prd = final_prd.split("```markdown")[1].split("```")[0].strip()
+        elif final_prd.startswith("```"):
+            final_prd = final_prd.split("```")[1].split("```")[0].strip()
+
+        print(f"[Generate PRD] Created PRD document ({len(final_prd)} characters)")
+
+        return {
+            **state,
+            "final_prd": final_prd,
+            "current_step": 5,
+        }
+
+    except Exception as e:
+        print(f"[Generate PRD] Error: {str(e)}")
+        return {
+            **state,
+            "error": f"Generate PRD node failed: {str(e)}",
+            "current_step": 5,
+        }

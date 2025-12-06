@@ -1,0 +1,57 @@
+import os
+from typing import Any, Dict
+import google.generativeai as genai
+from dotenv import load_dotenv
+from lib.langgraph.state import PRDState
+
+# Load environment variables
+load_dotenv(".env.local")
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
+async def identity_node(state: PRDState) -> PRDState:
+    """
+    Step 1: Generate value proposition based on app identity.
+
+    Input: app_name, description, target_users
+    Output: value_prop
+    """
+    print(f"[Identity] Processing: {state.get('app_name', 'Unknown')}")
+
+    try:
+        # Initialize Gemini model
+        model = genai.GenerativeModel('gemini-1.5-flash')
+
+        # Construct prompt
+        prompt = f"""You are a product strategist. Given the following app details, generate a clear and compelling value proposition (2-3 sentences).
+
+App Name: {state['app_name']}
+Description: {state['description']}
+Target Users: {state['target_users']}
+
+Generate a value proposition that clearly articulates:
+1. What unique value this app provides
+2. Why target users would choose this app
+3. The core benefit or transformation it delivers
+
+Value Proposition:"""
+
+        # Call Gemini
+        response = model.generate_content(prompt)
+        value_prop = response.text.strip()
+
+        print(f"[Identity] Generated value prop: {value_prop[:100]}...")
+
+        # Update state
+        return {
+            **state,
+            "value_prop": value_prop,
+            "current_step": 1,
+        }
+
+    except Exception as e:
+        print(f"[Identity] Error: {str(e)}")
+        return {
+            **state,
+            "error": f"Identity node failed: {str(e)}",
+            "current_step": 1,
+        }

@@ -1,0 +1,80 @@
+import os
+import json
+from typing import Any, Dict
+import google.generativeai as genai
+from dotenv import load_dotenv
+from lib.langgraph.state import PRDState
+
+load_dotenv(".env.local")
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+
+async def tech_stack_node(state: PRDState) -> PRDState:
+    """
+    Step 4: Recommend tech stack based on architecture and features.
+
+    Input: app_name, description, mvp_features, architecture
+    Output: tech_stack, stack_justification
+    """
+    print(f"[Tech Stack] Selecting technologies for {state['app_name']}")
+
+    try:
+        model = genai.GenerativeModel('gemini-1.5-flash')
+
+        # Context from previous steps
+        feature_count = len(state.get('mvp_features', []))
+        model_count = len(state.get('data_models', []))
+
+        prompt = f"""You are a technical architect. Recommend an optimal tech stack for this application.
+
+App: {state['app_name']}
+Description: {state['description']}
+Target Users: {state['target_users']}
+Feature Count: {feature_count} MVP features
+Data Models: {model_count} entities
+
+Consider:
+- Modern, production-ready technologies
+- Developer productivity and ecosystem
+- Scalability and performance
+- Cost-effectiveness for MVP
+
+Return ONLY valid JSON:
+{{
+  "tech_stack": {{
+    "frontend": {{"framework": "Next.js 14", "styling": "Tailwind CSS", "state": "React Context"}},
+    "backend": {{"framework": "Next.js API Routes", "language": "TypeScript"}},
+    "database": {{"primary": "PostgreSQL", "orm": "Prisma"}},
+    "deployment": {{"platform": "Vercel", "database_host": "Supabase"}},
+    "tools": ["TypeScript", "ESLint", "Prettier"]
+  }},
+  "stack_justification": "Explanation of why each technology was chosen and how it fits the requirements."
+}}
+"""
+
+        response = model.generate_content(prompt)
+        result_text = response.text.strip()
+
+        # Parse JSON
+        if "```json" in result_text:
+            result_text = result_text.split("```json")[1].split("```")[0].strip()
+        elif "```" in result_text:
+            result_text = result_text.split("```")[1].split("```")[0].strip()
+
+        result = json.loads(result_text)
+
+        print(f"[Tech Stack] Selected: {result['tech_stack'].get('frontend', {}).get('framework', 'N/A')}")
+
+        return {
+            **state,
+            "tech_stack": result['tech_stack'],
+            "stack_justification": result['stack_justification'],
+            "current_step": 4,
+        }
+
+    except Exception as e:
+        print(f"[Tech Stack] Error: {str(e)}")
+        return {
+            **state,
+            "error": f"Tech Stack node failed: {str(e)}",
+            "current_step": 4,
+        }
