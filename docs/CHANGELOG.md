@@ -8,7 +8,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-### Added - December 6, 2024 (Latest) - Test Documentation & Verification ✅
+### Added - December 6, 2024 (Latest) - Agent Setup & Tech Stack Alignment ✅
+
+**Agent Configuration**
+- Created `agent-gemini.md` - Google Gemini API expertise
+  - Python SDK setup, client initialization, streaming
+  - Model selection (gemini-2.0-flash-exp, gemini-1.5-pro/flash)
+  - Multimodal support, structured outputs, tool use
+  - LangGraph integration patterns
+  - Error handling, best practices
+- Created `agent-anthropic.md` - Anthropic API (Claude) expertise
+  - Python SDK setup, streaming responses
+  - Message batches for cost optimization
+  - Tool use / function calling patterns
+  - E2B sandbox integration for Claude Code
+  - Model selection (Sonnet 4, Opus 4.5, Haiku 4)
+  - LangGraph integration patterns
+- Removed `agent-clerk.md` - No auth in MVP scope
+- Removed `agent-temporal.md` - Using LangGraph for orchestration
+
+**Agent Inventory (7 total):**
+- ✅ agent-nextjs.md - Next.js 15 App Router
+- ✅ agent-convex.md - Real-time database
+- ✅ agent-langgraph.md - Workflow orchestration
+- ✅ agent-e2b.md - Sandbox execution
+- ✅ agent-shadcn.md - UI components
+- ✅ agent-vercel.md - Deployment + AI SDK
+- ✅ agent-gemini.md - Gemini API (NEW)
+- ✅ agent-anthropic.md - Claude API (NEW)
+- ✅ agent-error-fixer.md - General utility
+
+All agents now aligned with PRD tech stack.
+
+### Added - December 6, 2024 - Test Documentation & Verification ✅
 
 **Automated Test Suite for Hours 1 & 2**
 - Created comprehensive test documentation in `docs/tests/`
