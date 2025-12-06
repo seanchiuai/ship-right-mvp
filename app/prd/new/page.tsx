@@ -1,27 +1,54 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { useMutation } from "convex/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { StepIndicator } from "@/app/components/workflow/StepIndicator";
 import { AgentThinking } from "@/app/components/workflow/AgentThinking";
 import { StepForm } from "@/app/components/workflow/StepForm";
 import { usePRDWorkflow } from "@/hooks/usePRDWorkflow";
 import { Badge } from "@/components/ui/badge";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
 
 export default function NewPRDPage() {
-  const { state, startWorkflow } = usePRDWorkflow();
+  const [projectId, setProjectId] = useState<Id<"projects"> | null>(null);
+  const createProject = useMutation(api.projects.createProject);
+  const { state, startWorkflow } = usePRDWorkflow(projectId);
   const [formData, setFormData] = useState({
     appName: "",
     description: "",
     targetUsers: "",
   });
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    startWorkflow(formData.appName, formData.description, formData.targetUsers);
+    let effectiveProjectId = projectId;
+
+    if (!effectiveProjectId) {
+      effectiveProjectId = await createProject({
+        appName: formData.appName,
+        description: formData.description,
+        targetUsers: formData.targetUsers,
+      });
+      setProjectId(effectiveProjectId);
+    }
+
+    await startWorkflow(
+      formData.appName,
+      formData.description,
+      formData.targetUsers,
+      effectiveProjectId
+    );
   };
 
   const handleDownloadPRD = () => {

@@ -62,9 +62,15 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
   }, [closeStream]);
 
   const startWorkflow = useCallback(
-    (appName: string, description: string, targetUsers: string) => {
+    (
+      appName: string,
+      description: string,
+      targetUsers: string,
+      projectIdOverride?: Id<"projects"> | null
+    ) => {
       closeStream();
       prdSavedRef.current = false;
+      const effectiveProjectId = projectIdOverride ?? projectId ?? null;
       setState((prev) => ({
         ...prev,
         isProcessing: true,
@@ -86,7 +92,7 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
         description,
         targetUsers,
       });
-      if (projectId) params.append("projectId", projectId);
+      if (effectiveProjectId) params.append("projectId", effectiveProjectId);
 
       // #region agent log
       fetch(
@@ -171,9 +177,9 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
               };
             });
 
-            if (projectId) {
+            if (effectiveProjectId) {
               void updateWorkflowState({
-                projectId,
+                projectId: effectiveProjectId,
                 state: data.data,
               }).catch((err) =>
                 console.error("Failed to persist workflow state:", err)
@@ -186,12 +192,20 @@ export function usePRDWorkflow(projectId?: Id<"projects"> | null) {
               if (finalPRDFromNode && !prdSavedRef.current) {
                 prdSavedRef.current = true;
                 void savePRD({
-                  projectId,
+                  projectId: effectiveProjectId,
                   content: finalPRDFromNode,
                 }).catch((err) =>
                   console.error("Failed to save PRD:", err)
                 );
               }
+            } else if (
+              ((data.data?.final_prd as string | undefined) ??
+                (data.data?.finalPRD as string | undefined)) &&
+              !prdSavedRef.current
+            ) {
+              console.warn(
+                "PRD generated but no projectId provided; skipping Convex save"
+              );
             }
 
             // #region agent log
