@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Updated - December 6, 2024 - Dev now runs LangGraph ✅
 - `npm run dev` now launches Next.js and LangGraph Studio together via `concurrently`.
 - `npm run dev:all` now reuses `dev` (Next.js + LangGraph) and only adds Convex.
+- `langgraph:dev` now auto-activates `.venv` so the CLI is on PATH.
 
 ### Updated - December 6, 2024 - Documentation alignment ✅
 - Synced `docs/PRD.md` with current stack: `/prd/new` single-page wizard, `/api/prd/stream` SSE bridge to Python runner, 5-node LangGraph path (optional build), and Convex persistence notes.
