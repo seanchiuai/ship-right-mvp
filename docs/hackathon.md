@@ -12,6 +12,7 @@
 - Added PRD markdown rendering with GFM, safer download names, copy feedback, and workflow error boundary/reset actions (Hour 4 polish).
 - `npm run dev` now runs Next.js + LangGraph; `dev:all` adds Convex only.
 - `langgraph:dev` now sources `.venv` so the CLI is available during dev.
+- Landing CTA now uses a Next.js `Link` (asChild button) so clicking reliably navigates to `/prd/new` even if client JS is delayed.
 - Added NDJSON debug instrumentation on landing CTA render/click (session `debug-session`, runId `pre-fix`) to trace navigation to `/prd/new`.
 - Added SSE client instrumentation in `hooks/usePRDWorkflow.ts` (runId `client-pre-fix`) to capture EventSource start/open/message/node_complete/parse errors/onerror.
 - Added UI layout/error instrumentation on `/prd/new` (runId `ui-pre-fix`) to debug hero + StepIndicator truncation.

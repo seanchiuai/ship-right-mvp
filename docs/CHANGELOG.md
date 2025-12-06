@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - UX polish for streaming flow: spinner on submit, friendlier stream errors, retry/start-over affordances.
 
 ### Fixed
+- Landing CTA now uses a Next.js `Link` (asChild button) so navigation to `/prd/new` works even if client-side handlers are delayed.
 - `/prd/new` now creates projects before streaming and persists final PRDs to Convex.
 - Tailwind config adjusted for ESM to keep the dev server stable.
 - LangGraph protobuf dependency conflict resolved by migrating from google-generativeai to langchain-google-genai SDK. All 5 node files refactored to use ChatGoogleGenerativeAI instead of GenerativeModel. LangGraph Studio now starts without errors.
