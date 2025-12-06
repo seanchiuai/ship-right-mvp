@@ -259,6 +259,7 @@ pip install langgraph google-generativeai anthropic langgraph-cli httpx python-d
 - New `/prd/new` single-page wizard with StepIndicator, AgentThinking, and StepForm
 - EventSource-driven `usePRDWorkflow` hook; shows live outputs per step
 - Final PRD panel with download and copy actions
+- Cleanup: removed unused desired-features input and tightened SSE stream close handling
 
 ---
 

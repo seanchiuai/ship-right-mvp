@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Reworked `usePRDWorkflow` to consume EventSource, normalize snake_case outputs to UI state, and optionally persist to Convex.
 - Shipped new `/prd/new` wizard page using `StepIndicator`, `AgentThinking`, and new `StepForm` with download/copy actions for the final PRD.
 - Landing CTA now routes straight to `/prd/new` for a no-setup demo path.
+- Cleanup: removed unused desired-features field from the wizard form and simplified SSE stream close handling.
 
 ### Added - December 6, 2024 (Latest) - Agent Setup & Tech Stack Alignment ✅
 

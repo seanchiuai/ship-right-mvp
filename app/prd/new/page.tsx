@@ -10,7 +10,6 @@ import { AgentThinking } from "@/app/components/workflow/AgentThinking";
 import { StepForm } from "@/app/components/workflow/StepForm";
 import { usePRDWorkflow } from "@/hooks/usePRDWorkflow";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 
 export default function NewPRDPage() {
   const { state, startWorkflow } = usePRDWorkflow();
@@ -18,7 +17,6 @@ export default function NewPRDPage() {
     appName: "",
     description: "",
     targetUsers: "",
-    desiredFeatures: "",
   });
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -128,15 +126,6 @@ export default function NewPRDPage() {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-2">Desired features (optional)</label>
-            <Textarea
-              value={formData.desiredFeatures}
-              onChange={(e) => setFormData((prev) => ({ ...prev, desiredFeatures: e.target.value }))}
-              rows={3}
-              placeholder="Time tracking, client invoicing, Slack integration..."
-            />
-          </div>
         </StepForm>
 
         <div className="space-y-4">

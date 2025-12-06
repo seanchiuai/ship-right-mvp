@@ -58,7 +58,6 @@ function createWorkflowStream(input: WorkflowInput, abortSignal?: AbortSignal) {
       };
 
       const close = () => {
-        if (!controller) return;
         controller.close();
       };
 
