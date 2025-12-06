@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - UI layout + error instrumentation on `/prd/new` (runId `ui-pre-fix`) to capture hero/step truncation context.
 
 ### Updated
-- Dev scripts now run Next.js with LangGraph; `dev:all` layers Convex.
+- Dev scripts separated: `npm run dev` now runs Next.js only; `npm run dev:all` runs Next.js + Convex + LangGraph.
 - Documentation aligned to the single-page `/prd/new` flow and streaming bridge.
 - UX polish for streaming flow: spinner on submit, friendlier stream errors, retry/start-over affordances.
 
